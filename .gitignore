@@ -1,0 +1,10 @@
+# Generated previews and test output
+preview-*.png
+.test-artifacts/
+
+# Historical distribution archives (keep locally)
+*.zip
+
+# Local dependencies and OS files
+node_modules/
+.DS_Store
