@@ -13,7 +13,6 @@ const { pathToFileURL } = require('node:url');
   try {
     const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
     await context.addInitScript(() => {
-      localStorage.clear();
       Object.defineProperty(navigator, 'geolocation', { value: {
         getCurrentPosition: success => success({ coords: { latitude: 31.2, longitude: 121.4 } })
       }, configurable: true });
@@ -39,7 +38,8 @@ const { pathToFileURL } = require('node:url');
     const targetFile = path.join(__dirname, 'preview-desktop.png');
     await page.screenshot({ path: targetFile, fullPage: true });
     await page.locator('#settings-button').click();
-    for (const material of ['milk', 'clear', 'css', 'glass', 'control']) {
+    assert.equal(await page.locator('[data-choice]').count(), 6);
+    for (const material of ['milk', 'clear', 'css', 'glass', 'reference', 'control']) {
       await page.locator(`[data-choice="${material}"]`).click();
       assert.equal(await page.locator('body').getAttribute('data-material'), material);
       assert.equal(await page.locator('[data-choice][aria-pressed="true"]').count(), 1);
@@ -48,6 +48,32 @@ const { pathToFileURL } = require('node:url');
       }));
       assert.equal(styles.blur === 'none', material === 'milk');
       if (material === 'control') assert.equal(styles.color, 'rgb(247, 248, 255)');
+      const background = await page.locator('.backdrop').evaluate(el => {
+        const softener = getComputedStyle(el, '::before');
+        const overlay = getComputedStyle(el, '::after');
+        return { content: softener.content, blur: softener.backdropFilter, bg: softener.backgroundColor,
+          blend: overlay.mixBlendMode, animation: overlay.animationName };
+      });
+      assert.equal(background.blur, material === 'reference' ? 'blur(12px)' : 'none');
+      if (material === 'reference') {
+        assert.equal(styles.blur, 'blur(12px)');
+        assert.equal(styles.bg, 'rgba(255, 255, 255, 0.4)');
+        assert.equal(background.bg, 'rgba(255, 255, 255, 0.3)');
+        assert.equal(background.blend, 'color');
+        assert.equal(background.animation, 'reference-gradient');
+        assert.equal(await page.locator('.search-bar').evaluate(el => getComputedStyle(el).backdropFilter), 'blur(24px)');
+        assert.equal(await page.locator('.settings-menu').evaluate(el => getComputedStyle(el).backdropFilter), 'blur(24px)');
+        await page.reload();
+        assert.equal(await page.locator('body').getAttribute('data-material'), 'reference');
+        assert.equal(await page.locator('.backdrop').evaluate(el => getComputedStyle(el, '::before').backdropFilter), 'blur(12px)');
+        await page.locator('#settings-button').click();
+        await page.locator('[data-choice="reference"]').focus();
+        await page.keyboard.press('ArrowDown');
+        assert.equal(await page.locator('[data-choice="milk"]').evaluate(el => el === document.activeElement), true);
+      } else {
+        assert.equal(background.content, 'none');
+        assert.equal(background.animation, 'none');
+      }
     }
     assert.equal(await page.evaluate(() => localStorage.getItem('glasshome.material')), 'control');
     await page.keyboard.press('Escape');
@@ -97,12 +123,34 @@ const { pathToFileURL } = require('node:url');
       const dialogBox = await page.locator('#music-dialog').boundingBox();
       assert.ok(dialogBox.width <= width && dialogBox.x >= 0, `dialog ${width}`);
       await page.keyboard.press('Escape');
+      await page.locator('#settings-button').click();
+      await page.locator('[data-choice="reference"]').click();
+      const menuBox = await page.locator('#settings-menu').boundingBox();
+      assert.ok(menuBox.x >= 0 && menuBox.x + menuBox.width <= width, `reference menu ${width}`);
+      await page.keyboard.press('Escape');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `reference overflow ${width}`);
+      await page.locator('#music-open').click();
+      assert.equal(await page.locator('#music-dialog').evaluate(el => getComputedStyle(el).backdropFilter), 'blur(24px)');
+      await page.keyboard.press('Escape');
+      await page.locator('#settings-button').click();
+      await page.locator('[data-choice="glass"]').click();
+      await page.keyboard.press('Escape');
     }
     await page.setViewportSize({ width: 390, height: 1200 });
     await page.locator('#tools-title').click();
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await page.screenshot({ path: path.join(__dirname, 'preview-mobile.png'), fullPage: true, animations: 'disabled' });
+    await page.locator('#settings-button').click();
+    await page.locator('[data-choice="reference"]').click();
+    await page.keyboard.press('Escape');
+    await page.screenshot({ path: path.join(__dirname, 'preview-reference-mobile.png'), fullPage: true, animations: 'disabled' });
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.screenshot({ path: path.join(__dirname, 'preview-reference-desktop.png'), fullPage: true, animations: 'disabled' });
+    await page.locator('#settings-button').click();
+    await page.screenshot({ path: path.join(__dirname, 'preview-reference-settings.png'), fullPage: true, animations: 'disabled' });
+    await page.keyboard.press('Escape');
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal(await page.locator('.backdrop').evaluate(el => getComputedStyle(el, '::after').animationName), 'none');
     assert.equal(await page.locator('.site-tile').first().evaluate(e => getComputedStyle(e).transitionDuration), '0s');
     await page.locator('#search-input').fill('  ');
     await page.locator('#search-form').evaluate(f => f.requestSubmit());
@@ -113,7 +161,7 @@ const { pathToFileURL } = require('node:url');
     await Promise.all([page.waitForURL('https://www.bing.com/search**'), page.locator('.search-submit').click()]);
     assert.equal(new URL(page.url()).searchParams.get('q'), query);
     assert.deepEqual(errors, []);
-    console.log('PASS: 16 square tiles / 2 categories; supplied avatar; profile; mocked weather; five materials; localStorage; settings; dialog open/close/focus; disabled player placeholders; toast; 12 viewport sizes; reduced motion; Bing search; zero JS errors.');
+    console.log('PASS: 16 square tiles / 2 categories; supplied avatar; profile; mocked weather; six materials; bound reference glass/background with reload persistence and keyboard wrap; localStorage; settings; dialog open/close/focus; disabled player placeholders; toast; both glass presets at 12 viewport sizes; reduced motion; Bing search; zero JS errors.');
     console.log('Screenshots: preview-desktop.png, preview-music.png, preview-mobile.png');
     console.log('Weather response is mocked; real API availability is not covered.');
   } finally { await browser.close(); }

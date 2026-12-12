@@ -31,6 +31,48 @@ body[data-material="control"] { color-scheme: dark; --ink: #f7f8ff; --muted-ink:
 .material { position: relative; color: var(--ink); background: var(--surface); border: 1px solid var(--edge); box-shadow: var(--shadow); -webkit-backdrop-filter: var(--backdrop); backdrop-filter: var(--backdrop); }
 .material::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: var(--sheen); box-shadow: var(--inner); }
 .material > * { position: relative; }
+
+/* Reference-inspired light glass + soft-focus wallpaper, enabled as one preset.
+   Independently implemented from the visual recipes in XinghuisamaBlogs:
+   https://github.com/heiehiehi/XinghuisamaBlogs (see README for comparison scope). */
+body[data-material="reference"] {
+  --ink: #1e293b;
+  --muted-ink: #475569;
+  --accent: #6366f1;
+  --surface: rgb(255 255 255 / 40%);
+  --edge: rgb(255 255 255 / 40%);
+  --backdrop: blur(12px);
+  --shadow: 0 20px 25px -5px rgb(0 0 0 / 10%), 0 8px 10px -6px rgb(0 0 0 / 10%);
+  --sheen: none;
+  --inner: none;
+  color: var(--ink);
+}
+body[data-material="reference"] .backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(255 255 255 / 30%);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+body[data-material="reference"] .backdrop::after {
+  background: linear-gradient(-45deg, #c7d2fe, #fbcfe8, #bae6fd, #ddd6fe);
+  background-size: 400% 400%;
+  mix-blend-mode: color;
+  opacity: .6;
+  animation: reference-gradient 15s ease infinite;
+}
+@keyframes reference-gradient {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+body[data-material="reference"] .search-bar { --surface: rgb(255 255 255 / 50%); --backdrop: blur(24px); }
+body[data-material="reference"] :is(.settings-menu, .music-dialog) { --backdrop: blur(24px); }
+body[data-material="reference"] .time-weather { text-shadow: 0 1px 12px #ffffff80; }
+body[data-material="reference"] .weather-line { color: var(--ink); }
+body[data-material="reference"] .section-heading { text-shadow: 0 1px 8px #ffffff80; }
+body[data-material="reference"] :is(.section-index, .page-footer) { color: var(--muted-ink); text-shadow: 0 1px 8px #ffffff80; }
+body[data-material="reference"] .section-rule { background: #47556940; box-shadow: none; }
 .secondary { color: var(--muted-ink); font-size: .8rem; }
 .eyebrow { display: block; font-size: .6rem; font-weight: 650; letter-spacing: .17em; color: var(--muted-ink); }
 .icon-button { display: grid; place-items: center; padding: 0; border: 0; }
@@ -103,6 +145,8 @@ body[data-material="control"] { color-scheme: dark; --ink: #f7f8ff; --muted-ink:
 .material-options button[aria-pressed="true"]::after { content: "✓"; margin-left: auto; color: var(--accent); }
 .swatch { width: 26px; height: 24px; border: 1px solid #8193a566; border-radius: 7px; box-shadow: inset 0 1px 2px #ffffffa6; }
 .swatch-milk { background: #fff; }.swatch-clear { background: linear-gradient(135deg, #c7f3ff88, #ffffff28), #79a3c0; }.swatch-css { background: linear-gradient(135deg, #ffffffa0, #d4e7ff70), #718bb6; }.swatch-glass { background: linear-gradient(135deg, #ffffffdc, #d9d9ff9c), #8396bc; }.swatch-control { background: linear-gradient(135deg, #313b56, #9bb3cd); }
+.swatch-reference { background: linear-gradient(135deg, #fbcfe880, #c7d2fe80), #bae6fd; border-color: #ffffff66; }
+.material-note { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--soft-edge); color: var(--muted-ink); font-size: .68rem; line-height: 1.7; }
 
 .music-dialog { position: fixed; inset: 0; margin: auto; width: min(740px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto; border-radius: 27px; padding: 26px; }
 .music-dialog::backdrop { background: #0b193b63; }

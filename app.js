@@ -1,4 +1,4 @@
-const MATERIALS = new Set(['milk', 'clear', 'css', 'glass', 'control']);
+const MATERIALS = new Set(['milk', 'clear', 'css', 'glass', 'control', 'reference']);
 const MATERIAL_KEY = 'glasshome.material';
 
 const clock = document.querySelector('#clock');
