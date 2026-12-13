@@ -129,12 +129,38 @@ body[data-material="reference"] .section-rule { background: #47556940; box-shado
 .footer-dot { padding: 0 8px; }
 
 .settings-wrap { position: fixed; z-index: 15; top: 30px; right: 36px; }
-.settings-button { width: 43px; height: 43px; border-radius: 15px; border: 1px solid var(--edge); transition: transform .2s; }
-.settings-button:hover { transform: rotate(15deg); }
-.settings-button .line-icon { width: 21px; height: 21px; }
-.settings-menu { position: absolute; z-index: 1; top: 55px; right: 0; width: min(300px, calc(100vw - 32px)); padding: 20px; border-radius: 21px; }
+/* The corner control stays put: the panel grows out of it and the gear morphs into
+   the close glyph, so opening and closing never moves the pointer target. */
+.settings-button { position: relative; z-index: 2; width: 43px; height: 43px; border-radius: 15px; border: 1px solid var(--edge); transition: transform .2s ease, background .3s ease, border-color .3s ease, box-shadow .3s ease; }
+.settings-button:hover { transform: scale(1.06); }
+.settings-button:active { transform: scale(.95); }
+.settings-button .line-icon { grid-area: 1 / 1; width: 21px; height: 21px; transition: opacity .22s ease, transform .5s cubic-bezier(.32,.72,0,1); }
+.settings-button .close-glyph { opacity: 0; transform: rotate(-75deg) scale(.55); }
+.settings-wrap.is-open .settings-button { background: transparent; border-color: transparent; box-shadow: none; }
+.settings-wrap.is-open .settings-glyph { opacity: 0; transform: rotate(75deg) scale(.55); }
+.settings-wrap.is-open .close-glyph { opacity: 1; transform: rotate(0) scale(1); }
+.settings-menu {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  width: min(372px, calc(100vw - 36px));
+  max-height: min(78vh, 640px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 18px 18px;
+  border-radius: 21px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(6px, -6px, 0) scale(.97);
+  transform-origin: 100% 0;
+  clip-path: inset(0 0 calc(100% - 43px) calc(100% - 43px) round 15px);
+  transition: opacity .26s ease, transform .46s cubic-bezier(.32,.72,0,1), clip-path .5s cubic-bezier(.32,.72,0,1);
+}
+.settings-menu.is-open { opacity: 1; pointer-events: auto; transform: none; clip-path: inset(0 0 0 0 round 21px); }
 .menu-heading, .dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.menu-heading { margin-bottom: 14px; }
+.menu-heading { margin-bottom: 14px; padding-right: 46px; }
 .menu-heading h2 { margin: 0; font-size: 1rem; }
 .menu-heading p { margin: 6px 0 0; color: var(--muted-ink); font-size: .7rem; }
 .menu-close { flex-shrink: 0; width: 28px; height: 28px; border-radius: 9px; background: var(--soft-fill); color: var(--ink); }

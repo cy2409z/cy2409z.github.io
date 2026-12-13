@@ -23,9 +23,9 @@
   </svg>
 
   <div class="settings-wrap">
-    <button class="settings-button material icon-button" id="settings-button" type="button" aria-label="打开外观设置" aria-expanded="false" aria-controls="settings-menu" title="外观设置"><svg class="line-icon" aria-hidden="true"><use href="#i-settings"/></svg></button>
-    <section class="settings-menu material" id="settings-menu" aria-labelledby="settings-title" hidden>
-      <div class="menu-heading"><div><h2 id="settings-title">玻璃样式</h2><p>让每一张卡片，都有你的风格</p></div><button class="menu-close icon-button" id="menu-close" type="button" aria-label="关闭设置"><svg class="line-icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <button class="settings-button material icon-button" id="settings-button" type="button" aria-label="打开外观设置" aria-expanded="false" aria-controls="settings-menu" title="外观设置"><svg class="settings-glyph line-icon" aria-hidden="true"><use href="#i-settings"/></svg><svg class="close-glyph line-icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <section class="settings-menu material" id="settings-menu" aria-labelledby="settings-title" aria-hidden="true" hidden inert>
+      <div class="menu-heading"><div><h2 id="settings-title">玻璃样式</h2><p>让每一张卡片，都有你的风格</p></div></div>
       <div class="material-options" role="group" aria-label="选择玻璃样式">
         <button type="button" data-choice="milk" aria-pressed="false"><span class="swatch swatch-milk"></span><span>默认</span></button>
         <button type="button" data-choice="clear" aria-pressed="false"><span class="swatch swatch-clear"></span><span>透明玻璃</span></button>

@@ -7,7 +7,6 @@ const weatherIcon = document.querySelector('#weather-icon');
 const weatherText = document.querySelector('#weather-text');
 const settingsButton = document.querySelector('#settings-button');
 const settingsMenu = document.querySelector('#settings-menu');
-const menuClose = document.querySelector('#menu-close');
 const toast = document.querySelector('#toast');
 
 function updateClock() {
@@ -111,21 +110,51 @@ document.querySelectorAll('[data-choice]').forEach((button) => {
   button.addEventListener('click', () => applyMaterial(button.dataset.choice));
 });
 
-function setMenuOpen(open) {
-  settingsMenu.hidden = !open;
+let menuOpen = false;
+let menuTimer = 0;
+const menuMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function setMenuOpen(open, { focus = false } = {}) {
+  if (menuOpen === open && !(open && settingsMenu.hidden)) return;
+  menuOpen = open;
+  window.clearTimeout(menuTimer);
   settingsButton.setAttribute('aria-expanded', String(open));
-  if (open) settingsMenu.querySelector('[data-choice][aria-pressed="true"]')?.focus();
+  settingsButton.setAttribute('aria-label', open ? '关闭外观设置' : '打开外观设置');
+  settingsMenu.setAttribute('aria-hidden', String(!open));
+  settingsMenu.inert = !open;
+  settingsButton.parentElement.classList.toggle('is-open', open);
+  if (open) {
+    settingsMenu.hidden = false;
+    requestAnimationFrame(() => {
+      if (!menuOpen) return;
+      settingsMenu.classList.add('is-open');
+      if (focus) settingsMenu.querySelector('[data-choice][aria-pressed="true"]')?.focus();
+    });
+  } else {
+    settingsMenu.classList.remove('is-open');
+    if (document.activeElement && settingsMenu.contains(document.activeElement)) settingsButton.focus();
+    if (menuMotion.matches) {
+      settingsMenu.hidden = true;
+    } else {
+      menuTimer = window.setTimeout(() => {
+        if (!menuOpen) settingsMenu.hidden = true;
+      }, 560);
+    }
+  }
 }
-settingsButton.addEventListener('click', () => setMenuOpen(settingsMenu.hidden));
-menuClose.addEventListener('click', () => {
-  setMenuOpen(false);
-  settingsButton.focus();
+settingsButton.addEventListener('click', () => setMenuOpen(!menuOpen, { focus: !menuOpen }));
+settingsButton.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && menuOpen) {
+    event.preventDefault();
+    setMenuOpen(false);
+    settingsButton.focus();
+  }
 });
 document.addEventListener('pointerdown', (event) => {
-  if (!settingsMenu.hidden && !event.target.closest('.settings-wrap')) setMenuOpen(false);
+  if (menuOpen && !event.target.closest('.settings-wrap')) setMenuOpen(false);
 });
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && !settingsMenu.hidden) {
+  if (event.key === 'Escape' && menuOpen) {
     setMenuOpen(false);
     settingsButton.focus();
   }
