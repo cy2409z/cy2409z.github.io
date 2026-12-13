@@ -151,12 +151,14 @@ body[data-material="reference"] .section-rule { background: #47556940; box-shado
   z-index: 1;
   top: 0;
   right: 0;
+  display: flex;
+  flex-direction: column;
   width: min(372px, calc(100vw - 36px));
   max-height: min(78vh, 640px);
-  overflow: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding: 16px 18px 18px;
+  padding: 16px 0 18px;
   border-radius: 21px;
   opacity: 0;
   pointer-events: none;
@@ -167,7 +169,7 @@ body[data-material="reference"] .section-rule { background: #47556940; box-shado
 }
 .settings-menu.is-open { opacity: 1; pointer-events: auto; transform: none; clip-path: inset(0 0 0 0 round 21px); }
 .menu-heading, .dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.menu-heading { margin-bottom: 14px; padding-right: 46px; }
+.menu-heading { margin-bottom: 12px; padding: 0 46px 0 18px; }
 .menu-heading h2 { margin: 0; font-size: 1rem; }
 .menu-heading p { margin: 6px 0 0; color: var(--muted-ink); font-size: .7rem; }
 .menu-close { flex-shrink: 0; width: 28px; height: 28px; border-radius: 9px; background: var(--soft-fill); color: var(--ink); }
@@ -180,6 +182,49 @@ body[data-material="reference"] .section-rule { background: #47556940; box-shado
 .swatch-milk { background: #fff; }.swatch-clear { background: linear-gradient(135deg, #c7f3ff88, #ffffff28), #79a3c0; }.swatch-css { background: linear-gradient(135deg, #ffffffa0, #d4e7ff70), #718bb6; }.swatch-glass { background: linear-gradient(135deg, #ffffffdc, #d9d9ff9c), #8396bc; }.swatch-control { background: linear-gradient(135deg, #313b56, #9bb3cd); }
 .swatch-reference { background: linear-gradient(135deg, #fbcfe880, #c7d2fe80), #bae6fd; border-color: #ffffff66; }
 .material-note { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--soft-edge); color: var(--muted-ink); font-size: .68rem; line-height: 1.7; }
+
+/* Three tabs share the panel: the underline slides between them and the newly
+   selected group slides in from the direction the user is moving. */
+.settings-tabs { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 18px 12px; border-bottom: 1px solid var(--soft-edge); }
+.settings-tab { padding: 8px 2px 11px; border: 0; border-radius: 0; background: none; color: var(--muted-ink); font-size: .73rem; letter-spacing: .03em; transition: color .22s ease; }
+.settings-tab:hover { color: var(--ink); }
+.settings-tab[aria-selected="true"] { color: var(--ink); font-weight: 600; }
+.tab-indicator { position: absolute; left: 0; bottom: -1px; display: flex; justify-content: center; width: calc(100% / 3); height: 2px; pointer-events: none; transition: transform .42s cubic-bezier(.32,.72,0,1); }
+.tab-indicator::after { content: ""; width: 36px; height: 2px; border-radius: 2px; background: var(--accent); }
+.settings-tabs[data-active="1"] .tab-indicator { transform: translateX(100%); }
+.settings-tabs[data-active="2"] .tab-indicator { transform: translateX(200%); }
+.settings-content { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-gutter: stable; padding: 0 18px; }
+.settings-panel:focus { outline: none; }
+.settings-panel.tab-enter-right { animation: settings-tab-right .34s cubic-bezier(.32,.72,0,1) both; }
+.settings-panel.tab-enter-left { animation: settings-tab-left .34s cubic-bezier(.32,.72,0,1) both; }
+@keyframes settings-tab-right { from { opacity: 0; transform: translate3d(16px, 0, 0); } }
+@keyframes settings-tab-left { from { opacity: 0; transform: translate3d(-16px, 0, 0); } }
+.pref-table { padding-top: 2px; }
+.pref-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 7px 2px; }
+.pref-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pref-copy > span { font-size: .8rem; }
+.pref-copy small { color: var(--muted-ink); font-size: .64rem; line-height: 1.5; }
+.pref-master { margin-bottom: 5px; padding-bottom: 11px; border-bottom: 1px solid var(--soft-edge); }
+.pref-master .pref-copy > span { font-weight: 600; }
+.switch { position: relative; flex: 0 0 auto; width: 38px; height: 22px; padding: 0; border: 1px solid var(--soft-edge); border-radius: 999px; background: var(--soft-fill); transition: background-color .24s ease, border-color .24s ease, opacity .24s ease; }
+.switch-track { position: absolute; inset: 0; border-radius: inherit; }
+.switch-track::before { content: ""; position: absolute; top: 50%; left: 3px; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: currentColor; opacity: .65; transition: transform .28s cubic-bezier(.34,1.4,.64,1), opacity .2s ease; }
+.switch[aria-checked="true"] { background: var(--accent); border-color: transparent; }
+.switch[aria-checked="true"] .switch-track::before { transform: translateX(16px); background: #fff; opacity: 1; }
+.switch:disabled { opacity: .38; }
+.switch:focus-visible { outline-offset: 2px; }
+.pref-slider { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin: 12px 2px 0; padding-top: 13px; border-top: 1px solid var(--soft-edge); }
+.pref-slider-title { font-size: .8rem; }
+.pref-slider-value { align-self: center; color: var(--muted-ink); font-size: .68rem; }
+.pref-range { grid-column: 1 / -1; width: 100%; margin: 7px 0 2px; accent-color: var(--accent); cursor: pointer; }
+.pref-range:disabled { opacity: .38; cursor: not-allowed; }
+.pref-range:focus-visible { outline: 2px solid #83cfff; outline-offset: 3px; border-radius: 3px; }
+.pref-note { margin: 10px 2px 0; color: var(--muted-ink); font-size: .64rem; line-height: 1.7; }
+.pref-note.is-active { color: var(--accent); }
+.pref-reset { margin: 13px 2px 0; padding: 7px 13px; border-radius: 9px; border: 1px solid var(--soft-edge); background: var(--soft-fill); color: var(--ink); font-size: .7rem; transition: background-color .2s ease, border-color .2s ease, transform .2s ease; }
+.pref-reset:hover { background: var(--soft-edge); }
+.pref-reset:active { transform: scale(.97); }
+html[data-fx-panel="off"] :is(.settings-menu, .settings-button .line-icon, .settings-panel) { transition: none; animation: none; }
 
 .music-dialog { position: fixed; inset: 0; margin: auto; width: min(740px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto; border-radius: 27px; padding: 26px; }
 .music-dialog::backdrop { background: #0b193b63; }
@@ -266,4 +311,9 @@ body:has(.music-dialog[open]) { overflow: hidden; }
      which re-rasterises the fixed wallpaper mid-scroll. Keep 16px minimum. */
   .search-bar input { font-size: max(16px, .95rem); }
 }
+/* User master switch: stop every transition/animation without removing the end
+   states, so content stays visible and controls still work. */
+html.motion-off *,
+html.motion-off *::before,
+html.motion-off *::after { animation-duration: 0s !important; animation-delay: 0s !important; transition-duration: 0s !important; transition-delay: 0s !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

@@ -1,5 +1,74 @@
 const MATERIALS = new Set(['milk', 'clear', 'css', 'glass', 'control', 'reference']);
 const MATERIAL_KEY = 'glasshome.material';
+const PREFERENCES_KEY = 'glasshome.preferences';
+
+/* One stored object owns every motion/ambience preference. The material preset
+   keeps its own older key so existing visitors do not lose their choice. */
+const PREF_DEFAULTS = {
+  motion: {
+    enabled: true, pageEnter: true, sheen: true, nav: true, search: true, clock: true,
+    profile: true, music: true, panel: true, material: true, reveal: true, intensity: 50
+  },
+  ambience: { particles: true, meteors: false, sakura: false, trail: false, density: 30 }
+};
+const FX_ATTRIBUTES = {
+  pageEnter: 'fxPageEnter', sheen: 'fxSheen', nav: 'fxNav', search: 'fxSearch',
+  clock: 'fxClock', profile: 'fxProfile', music: 'fxMusic', panel: 'fxPanel',
+  material: 'fxMaterial', reveal: 'fxReveal'
+};
+const motionMedia = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function cloneDefaults(group) {
+  return JSON.parse(JSON.stringify(PREF_DEFAULTS[group]));
+}
+
+function loadPreferences() {
+  const loaded = { motion: cloneDefaults('motion'), ambience: cloneDefaults('ambience') };
+  let stored = null;
+  try { stored = JSON.parse(localStorage.getItem(PREFERENCES_KEY) || 'null'); } catch { /* storage may be blocked */ }
+  if (!stored || typeof stored !== 'object') return loaded;
+  for (const group of ['motion', 'ambience']) {
+    const defaults = PREF_DEFAULTS[group];
+    const source = stored[group];
+    if (!source || typeof source !== 'object') continue;
+    for (const key of Object.keys(defaults)) {
+      const fallback = defaults[key];
+      if (typeof fallback === 'boolean' && typeof source[key] === 'boolean') loaded[group][key] = source[key];
+      if (typeof fallback === 'number') {
+        const value = Math.round(Number(source[key]));
+        if (Number.isFinite(value)) loaded[group][key] = Math.min(100, Math.max(0, value));
+      }
+    }
+  }
+  return loaded;
+}
+
+const preferences = loadPreferences();
+
+function savePreferences() {
+  try { localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences)); } catch { /* private mode */ }
+}
+
+function getPreference(path) {
+  const [group, key] = path.split('.');
+  return preferences[group] ? preferences[group][key] : undefined;
+}
+
+function isMotionAllowed(key) {
+  if (!preferences.motion.enabled || motionMedia.matches) return false;
+  return !key || preferences.motion[key] !== false;
+}
+
+function applyPreferences() {
+  const root = document.documentElement;
+  root.classList.toggle('motion-off', !preferences.motion.enabled || motionMedia.matches);
+  root.style.setProperty('--motion-scale', (0.7 + preferences.motion.intensity / 100 * 0.6).toFixed(3));
+  root.style.setProperty('--ambience-density', (0.5 + preferences.ambience.density / 100).toFixed(3));
+  for (const [key, attribute] of Object.entries(FX_ATTRIBUTES)) {
+    root.dataset[attribute] = preferences.motion[key] ? 'on' : 'off';
+  }
+}
+applyPreferences();
 
 const clock = document.querySelector('#clock');
 const dateLine = document.querySelector('#date-line');
@@ -112,7 +181,6 @@ document.querySelectorAll('[data-choice]').forEach((button) => {
 
 let menuOpen = false;
 let menuTimer = 0;
-const menuMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function setMenuOpen(open, { focus = false } = {}) {
   if (menuOpen === open && !(open && settingsMenu.hidden)) return;
@@ -125,15 +193,16 @@ function setMenuOpen(open, { focus = false } = {}) {
   settingsButton.parentElement.classList.toggle('is-open', open);
   if (open) {
     settingsMenu.hidden = false;
+    settingsContent.scrollTop = 0;
     requestAnimationFrame(() => {
       if (!menuOpen) return;
       settingsMenu.classList.add('is-open');
-      if (focus) settingsMenu.querySelector('[data-choice][aria-pressed="true"]')?.focus();
+      if (focus) focusSettingsPanel();
     });
   } else {
     settingsMenu.classList.remove('is-open');
     if (document.activeElement && settingsMenu.contains(document.activeElement)) settingsButton.focus();
-    if (menuMotion.matches) {
+    if (!isMotionAllowed('panel')) {
       settingsMenu.hidden = true;
     } else {
       menuTimer = window.setTimeout(() => {
@@ -159,6 +228,151 @@ document.addEventListener('keydown', (event) => {
     settingsButton.focus();
   }
 });
+
+/* Tabs and preference controls inside the settings panel. */
+const settingsTabs = settingsMenu.querySelector('.settings-tabs');
+const settingsTabButtons = Array.from(settingsTabs.querySelectorAll('[role="tab"]'));
+const settingsPanels = Array.from(settingsMenu.querySelectorAll('[role="tabpanel"]'));
+const settingsContent = settingsMenu.querySelector('#settings-content');
+const motionPanel = settingsMenu.querySelector('#panel-motion');
+const prefSwitches = Array.from(settingsMenu.querySelectorAll('[data-pref]'));
+const prefRanges = Array.from(settingsMenu.querySelectorAll('[data-range]'));
+const RANGE_COPY = {
+  'motion.intensity': {
+    output: settingsMenu.querySelector('#pref-motion-intensity-value'),
+    label: (value) => (value < 35 ? '轻柔' : value > 65 ? '活泼' : '适中')
+  },
+  'ambience.density': {
+    output: settingsMenu.querySelector('#pref-ambience-density-value'),
+    label: (value) => (value < 35 ? '偏低' : value > 65 ? '浓郁' : '适中')
+  }
+};
+let activeTabIndex = 0;
+
+function focusSettingsPanel() {
+  const panel = settingsPanels[activeTabIndex];
+  if (!panel) return;
+  const target = activeTabIndex === 0
+    ? panel.querySelector('[data-choice][aria-pressed="true"]')
+    : panel.querySelector('.switch:not(:disabled)');
+  (target || settingsTabButtons[activeTabIndex]).focus();
+}
+
+function selectSettingsTab(index, { focus = false, animate = true } = {}) {
+  if (!settingsTabButtons.length) return;
+  const next = Math.max(0, Math.min(settingsTabButtons.length - 1, index));
+  const previous = activeTabIndex;
+  activeTabIndex = next;
+  settingsTabs.dataset.active = String(next);
+  settingsTabButtons.forEach((tab, i) => {
+    const selected = i === next;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  });
+  settingsPanels.forEach((panel, i) => {
+    panel.classList.remove('tab-enter-left', 'tab-enter-right');
+    const selected = i === next;
+    panel.hidden = !selected;
+    if (!selected || !animate || next === previous || !isMotionAllowed('panel')) return;
+    // Restart the entry animation even when tabs are switched back and forth quickly.
+    void panel.offsetWidth;
+    panel.classList.add(next > previous ? 'tab-enter-right' : 'tab-enter-left');
+  });
+  settingsContent.scrollTop = 0;
+  if (focus) settingsTabButtons[next].focus();
+}
+
+function syncPreferencesUI() {
+  prefSwitches.forEach((button) => {
+    button.setAttribute('aria-checked', String(Boolean(getPreference(button.dataset.pref))));
+  });
+  prefRanges.forEach((input) => {
+    const value = getPreference(input.dataset.range);
+    input.value = String(value);
+    const copy = RANGE_COPY[input.dataset.range];
+    if (!copy) return;
+    const label = copy.label(value);
+    input.setAttribute('aria-valuetext', label);
+    if (copy.output) copy.output.textContent = label;
+  });
+  const masterOff = !preferences.motion.enabled;
+  motionPanel.querySelectorAll('.switch, .pref-range').forEach((control) => {
+    if (control.dataset.pref === 'motion.enabled') return;
+    control.disabled = masterOff;
+  });
+  const systemNote = settingsMenu.querySelector('#motion-system-note');
+  if (systemNote) {
+    const reduced = motionMedia.matches;
+    systemNote.textContent = reduced ? '系统已开启“减少动态”，动效当前不会播放。' : '系统“减少动态”优先于这里的设置。';
+    systemNote.classList.toggle('is-active', reduced);
+  }
+}
+
+settingsTabs.addEventListener('click', (event) => {
+  const tab = event.target.closest('[role="tab"]');
+  if (!tab) return;
+  selectSettingsTab(settingsTabButtons.indexOf(tab));
+});
+
+settingsTabs.addEventListener('keydown', (event) => {
+  const current = settingsTabButtons.indexOf(document.activeElement);
+  if (current < 0) return;
+  let next = null;
+  if (event.key === 'ArrowRight') next = (current + 1) % settingsTabButtons.length;
+  if (event.key === 'ArrowLeft') next = (current - 1 + settingsTabButtons.length) % settingsTabButtons.length;
+  if (event.key === 'Home') next = 0;
+  if (event.key === 'End') next = settingsTabButtons.length - 1;
+  if (next === null) return;
+  event.preventDefault();
+  selectSettingsTab(next, { focus: true });
+});
+
+prefSwitches.forEach((button) => {
+  button.addEventListener('click', () => {
+    if (button.disabled) return;
+    const [group, key] = button.dataset.pref.split('.');
+    preferences[group][key] = !preferences[group][key];
+    savePreferences();
+    applyPreferences();
+    syncPreferencesUI();
+  });
+});
+
+prefRanges.forEach((input) => {
+  input.addEventListener('input', () => {
+    const [group, key] = input.dataset.range.split('.');
+    preferences[group][key] = Number(input.value);
+    savePreferences();
+    applyPreferences();
+    syncPreferencesUI();
+  });
+});
+
+settingsMenu.querySelectorAll('[data-reset]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const group = button.dataset.reset;
+    if (!PREF_DEFAULTS[group]) return;
+    preferences[group] = cloneDefaults(group);
+    savePreferences();
+    applyPreferences();
+    syncPreferencesUI();
+  });
+});
+
+settingsPanels.forEach((panel) => {
+  panel.addEventListener('animationend', (event) => {
+    if (event.target !== panel) return;
+    panel.classList.remove('tab-enter-left', 'tab-enter-right');
+  });
+});
+
+motionMedia.addEventListener('change', () => {
+  applyPreferences();
+  syncPreferencesUI();
+});
+
+syncPreferencesUI();
+selectSettingsTab(0, { animate: false });
 
 document.querySelector('#search-form').addEventListener('submit', (event) => {
   event.preventDefault();
