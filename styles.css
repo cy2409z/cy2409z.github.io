@@ -211,4 +211,19 @@ body:has(.music-dialog[open]) { overflow: hidden; }
   .date-line { margin-top: 10px; }
   .weather-line { margin-top: 7px; }
 }
+@media (max-width: 700px) {
+  /* Pin the wallpaper to its own compositing layer on phones so scrolling and the
+     soft keyboard cannot force a repaint of the large image. translate3d promotes
+     the layer without the permanent, paint-starving layer that will-change keeps. */
+  .backdrop {
+    background-color: #536f9a;
+    background-image: url("assets/mobile-background.jpg");
+    background-position: center center;
+    background-size: cover;
+    transform: translate3d(0, 0, 0);
+  }
+  /* iOS Safari zooms the whole page when a focused field is under 16px,
+     which re-rasterises the fixed wallpaper mid-scroll. Keep 16px minimum. */
+  .search-bar input { font-size: max(16px, .95rem); }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
