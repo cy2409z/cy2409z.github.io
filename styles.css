@@ -318,6 +318,20 @@ body:has(.music-dialog[open]) { overflow: hidden; }
      which re-rasterises the fixed wallpaper mid-scroll. Keep 16px minimum. */
   .search-bar input { font-size: max(16px, .95rem); }
 }
+/* First visit per tab: the page is revealed in groups instead of all at once.
+   `.page-enter` is added by the inline head script and removed when the last
+   group lands, so hover transforms are never held by a finished animation. */
+.page-enter .time-weather { animation: page-rise .32s cubic-bezier(.32,.72,0,1) 50ms both; }
+.page-enter #search-form { animation: page-rise .32s cubic-bezier(.32,.72,0,1) 100ms both; }
+.page-enter .profile-card { animation: page-rise .32s cubic-bezier(.32,.72,0,1) 160ms both; }
+.page-enter .music-card { animation: page-rise .32s cubic-bezier(.32,.72,0,1) 200ms both; }
+.page-enter [aria-labelledby="daily-title"] { animation: page-rise .32s cubic-bezier(.32,.72,0,1) 250ms both; }
+.page-enter [aria-labelledby="tools-title"] { animation: page-rise .32s cubic-bezier(.32,.72,0,1) 320ms both; }
+.page-enter .page-footer { animation: page-rise .32s cubic-bezier(.32,.72,0,1) 400ms both; }
+@keyframes page-rise {
+  from { opacity: 0; transform: translate3d(0, calc(16px * var(--motion-scale, 1)), 0); }
+  to { opacity: 1; transform: none; }
+}
 /* User master switch: stop every transition/animation without removing the end
    states, so content stays visible and controls still work. */
 html.motion-off *,

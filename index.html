@@ -8,6 +8,22 @@
   <title>晨阳 · GlassHome</title>
   <link rel="icon" href="assets/avatar.jpg" type="image/jpeg">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    /* First visit in this tab: let the groups rise in. The class only starts a
+       finite CSS animation, so a later script failure still leaves the content
+       visible; without JS this block never runs and nothing is hidden. */
+    (function () {
+      try {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const prefs = JSON.parse(localStorage.getItem('glasshome.preferences') || 'null');
+        const motion = prefs && prefs.motion;
+        if (motion && (motion.enabled === false || motion.pageEnter === false)) return;
+        if (sessionStorage.getItem('glasshome.entered') === '1') return;
+        document.documentElement.classList.add('page-enter');
+        sessionStorage.setItem('glasshome.entered', '1');
+      } catch (error) { /* Storage unavailable: show the page without the entrance. */ }
+    })();
+  </script>
   <script src="app.js" defer></script>
 </head>
 <body data-material="glass">

@@ -70,6 +70,14 @@ function applyPreferences() {
 }
 applyPreferences();
 
+/* Clear the entrance state once the page has landed (or if its animation never
+   fires), so the finished keyframes cannot pin transforms above hover styles. */
+if (document.documentElement.classList.contains('page-enter')) {
+  const finishEntrance = () => document.documentElement.classList.remove('page-enter');
+  document.querySelector('.page-footer').addEventListener('animationend', finishEntrance, { once: true });
+  window.setTimeout(finishEntrance, 1200);
+}
+
 const clock = document.querySelector('#clock');
 const dateLine = document.querySelector('#date-line');
 const weatherIcon = document.querySelector('#weather-icon');
