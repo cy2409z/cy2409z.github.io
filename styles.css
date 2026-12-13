@@ -136,7 +136,12 @@ body[data-material="reference"] .section-rule { background: #47556940; box-shado
 .settings-button:active { transform: scale(.95); }
 .settings-button .line-icon { grid-area: 1 / 1; width: 21px; height: 21px; transition: opacity .22s ease, transform .5s cubic-bezier(.32,.72,0,1); }
 .settings-button .close-glyph { opacity: 0; transform: rotate(-75deg) scale(.55); }
-.settings-wrap.is-open .settings-button { background: transparent; border-color: transparent; box-shadow: none; }
+/* In the open state the control must stop being a separate widget: no own surface,
+   border, shadow, sheen or hover scale, so the panel reads as one continuous piece. */
+.settings-wrap.is-open .settings-button { background: none; border-color: transparent; border-width: 0; box-shadow: none; }
+.settings-wrap.is-open .settings-button::before { opacity: 0; }
+.settings-wrap.is-open .settings-button:hover,
+.settings-wrap.is-open .settings-button:active { transform: none; }
 .settings-wrap.is-open .settings-glyph { opacity: 0; transform: rotate(75deg) scale(.55); }
 .settings-wrap.is-open .close-glyph { opacity: 1; transform: rotate(0) scale(1); }
 .settings-menu {
