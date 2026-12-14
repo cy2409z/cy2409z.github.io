@@ -542,7 +542,7 @@ prefSwitches.forEach((button) => {
     applyPreferences();
     syncPreferencesUI();
     if (key === 'profile' || key === 'enabled') syncProfileEffects();
-    if (key === 'reveal') setupReveal();
+    if (key === 'reveal' || key === 'enabled') setupReveal();
     if (key === 'particles' || key === 'enabled') syncAmbience();
   });
 });
@@ -563,10 +563,13 @@ settingsMenu.querySelectorAll('[data-reset]').forEach((button) => {
     const group = button.dataset.reset;
     if (!PREF_DEFAULTS[group]) return;
     preferences[group] = cloneDefaults(group);
-    if (group === 'motion') syncProfileEffects();
     savePreferences();
     applyPreferences();
     syncPreferencesUI();
+    if (group === 'motion') {
+      syncProfileEffects();
+      setupReveal();
+    }
     syncAmbience();
   });
 });
@@ -583,6 +586,7 @@ motionMedia.addEventListener('change', event => {
   applyPreferences();
   syncPreferencesUI();
   syncProfileEffects();
+  setupReveal();
   syncAmbience();
 });
 
@@ -690,43 +694,61 @@ function renderLinks(container, links) {
 renderLinks(document.querySelector('#daily-links'), NAVIGATION.daily);
 renderLinks(document.querySelector('#tool-links'), NAVIGATION.tools);
 
-/* Reveal below-the-fold groups once on touch-oriented viewports only. If the
-   API is missing or throws, no concealment class is applied and content stays visible. */
+// Observe the tiles themselves: a visible heading can still have rows below the fold.
 const revealMedia = window.matchMedia('(max-width: 700px) and (hover: none)');
+const revealed = new WeakSet();
 let revealObserver = null;
 function clearReveal() {
   revealObserver?.disconnect();
   revealObserver = null;
-  document.querySelectorAll('.reveal-pending').forEach(element => {
+  document.querySelectorAll('.reveal-pending, .is-revealed').forEach(element => {
     element.classList.remove('reveal-pending', 'is-revealed');
+    element.style.removeProperty('--row-delay');
   });
 }
 function setupReveal() {
   clearReveal();
-  if (!revealMedia.matches || !isMotionAllowed('reveal') || !('IntersectionObserver' in window)) return;
+  if (!revealMedia.matches || !isMotionAllowed('reveal') || !window.IntersectionObserver) return;
   try {
-    revealObserver = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        const element = entry.target;
-        revealObserver.unobserve(element);
-        element.classList.add('is-revealed');
-        // Wait for the slowest staggered tile (320ms + up to 315ms of delay)
-        // before releasing the classes, so the row stagger is never cut short
-        // and the finished transform cannot pin hover styles.
-        window.setTimeout(() => element.classList.remove('reveal-pending', 'is-revealed'), 800);
-      });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: .08 });
-    document.querySelectorAll('.nav-section, .page-footer').forEach(element => {
-      if (element.getBoundingClientRect().top > innerHeight) {
-        element.classList.add('reveal-pending');
-        revealObserver.observe(element);
+    revealObserver = new IntersectionObserver((entries, observer) => {
+      if (observer !== revealObserver) return;
+      const visible = entries.filter(entry => entry.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      let row = -1;
+      let previousTop = -Infinity;
+      for (const {target, boundingClientRect} of visible) {
+        observer.unobserve(target);
+        revealed.add(target);
+        if (boundingClientRect.top - previousTop > 1) {
+          row++;
+          previousTop = boundingClientRect.top;
+        }
+        target.style.setProperty('--row-delay', `${Math.min(row, 4) * 65}ms`);
+        target.classList.replace('reveal-pending', 'is-revealed');
       }
     });
+    const candidates = document.querySelectorAll('.profile-card, .music-card, .section-heading, .site-tile, .page-footer');
+    for (const element of candidates) {
+      if (revealed.has(element)) continue;
+      // Layout offsets exclude the temporary transform of the page entrance.
+      let top = -window.scrollY;
+      for (let node = element; node; node = node.offsetParent) top += node.offsetTop;
+      if (top < innerHeight) {
+        revealed.add(element);
+        continue;
+      }
+      element.classList.add('reveal-pending');
+      revealObserver.observe(element);
+    }
   } catch {
     clearReveal();
   }
 }
+document.addEventListener('animationend', event => {
+  if (event.animationName !== 'row-rise') return;
+  event.target.classList.remove('is-revealed');
+  event.target.style.removeProperty('--row-delay');
+});
 setupReveal();
 revealMedia.addEventListener('change', setupReveal);
 

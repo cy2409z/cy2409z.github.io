@@ -605,29 +605,17 @@ body:has(.music-dialog[open]) { overflow: hidden; }
   from { opacity: 0; transform: translate3d(0, calc(16px * var(--motion-scale, 1)), 0); }
   to { opacity: 1; transform: none; }
 }
-/* Only content that starts below the mobile viewport is hidden; JS observes
-   it once and removes the class on entry, while failures leave it visible. */
+/* The individual translate leaves the tile's press transform independent. */
 @media (max-width: 700px) {
-  html[data-fx-reveal="on"]:not(.motion-off) .reveal-pending {
-    opacity: 0;
-    transform: translate3d(0, calc(14px * var(--motion-scale, 1)), 0);
+  html[data-fx-reveal="on"]:not(.motion-off) .reveal-pending { opacity: 0; animation: none; }
+  html[data-fx-reveal="on"]:not(.motion-off) .is-revealed {
+    animation: row-rise .38s cubic-bezier(.32,.72,0,1) var(--row-delay, 0ms) both;
   }
-  html[data-fx-reveal="on"]:not(.motion-off) .reveal-pending .site-tile {
-    opacity: 0;
-    transform: translate3d(0, calc(8px * var(--motion-scale, 1)), 0);
+  @keyframes row-rise {
+    from { opacity: 0; translate: 0 calc(14px * var(--motion-scale, 1)); }
+    to { opacity: 1; translate: none; }
   }
-  .reveal-pending { transition: opacity .45s cubic-bezier(.32,.72,0,1), transform .45s cubic-bezier(.32,.72,0,1); }
-  .reveal-pending .site-tile { transition: opacity .32s cubic-bezier(.32,.72,0,1), transform .32s cubic-bezier(.32,.72,0,1); }
-  .reveal-pending.is-revealed, .reveal-pending.is-revealed .site-tile { opacity: 1; transform: none; }
-  .reveal-pending.is-revealed .site-tile:nth-child(2) { transition-delay: 45ms; }
-  .reveal-pending.is-revealed .site-tile:nth-child(3) { transition-delay: 90ms; }
-  .reveal-pending.is-revealed .site-tile:nth-child(4) { transition-delay: 135ms; }
-  .reveal-pending.is-revealed .site-tile:nth-child(5) { transition-delay: 180ms; }
-  .reveal-pending.is-revealed .site-tile:nth-child(6) { transition-delay: 225ms; }
-  .reveal-pending.is-revealed .site-tile:nth-child(7) { transition-delay: 270ms; }
-  .reveal-pending.is-revealed .site-tile:nth-child(8) { transition-delay: 315ms; }
 }
-html.motion-off .reveal-pending, html.motion-off .reveal-pending .site-tile { opacity: 1 !important; transform: none !important; transition: none !important; }
 /* User master switch: stop every transition/animation without removing the end
    states, so content stays visible and controls still work. */
 html.motion-off *,
