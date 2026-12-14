@@ -34,9 +34,8 @@ function loadPreferences() {
     for (const key of Object.keys(defaults)) {
       const fallback = defaults[key];
       if (typeof fallback === 'boolean' && typeof source[key] === 'boolean') loaded[group][key] = source[key];
-      if (typeof fallback === 'number') {
-        const value = Math.round(Number(source[key]));
-        if (Number.isFinite(value)) loaded[group][key] = Math.min(100, Math.max(0, value));
+      if (typeof fallback === 'number' && Number.isFinite(source[key])) {
+        loaded[group][key] = Math.min(100, Math.max(0, Math.round(source[key])));
       }
     }
   }
