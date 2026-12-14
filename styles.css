@@ -24,6 +24,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid #83cfff; outline-offs
 .line-icon { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .backdrop { position: fixed; inset: 0; z-index: -1; background: #536f9a url("assets/background.jpg") center / cover no-repeat; }
 .backdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, #122c5138, transparent 65%), linear-gradient(0deg, #122c5120, transparent 50%); }
+#ambience-canvas { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+html.motion-off #ambience-canvas, html[data-ambience-particles="off"] #ambience-canvas { display: none; }
+@media (prefers-reduced-motion: reduce) { #ambience-canvas { display: none; } }
 
 /* Five material recipes retain the parameters in 玻璃样式.md. */
 body[data-material="milk"] { --surface: #fff; --edge: #edf0ef; --backdrop: none; --shadow: 0 10px 26px #3c52671a; --sheen: none; --inner: none; }
@@ -603,6 +606,29 @@ body:has(.music-dialog[open]) { overflow: hidden; }
   from { opacity: 0; transform: translate3d(0, calc(16px * var(--motion-scale, 1)), 0); }
   to { opacity: 1; transform: none; }
 }
+/* Only content that starts below the mobile viewport is hidden; JS observes
+   it once and removes the class on entry, while failures leave it visible. */
+@media (max-width: 700px) {
+  html[data-fx-reveal="on"]:not(.motion-off) .reveal-pending {
+    opacity: 0;
+    transform: translate3d(0, calc(14px * var(--motion-scale, 1)), 0);
+  }
+  html[data-fx-reveal="on"]:not(.motion-off) .reveal-pending .site-tile {
+    opacity: 0;
+    transform: translate3d(0, calc(8px * var(--motion-scale, 1)), 0);
+  }
+  .reveal-pending { transition: opacity .45s cubic-bezier(.32,.72,0,1), transform .45s cubic-bezier(.32,.72,0,1); }
+  .reveal-pending .site-tile { transition: opacity .32s cubic-bezier(.32,.72,0,1), transform .32s cubic-bezier(.32,.72,0,1); }
+  .reveal-pending.is-revealed, .reveal-pending.is-revealed .site-tile { opacity: 1; transform: none; }
+  .reveal-pending.is-revealed .site-tile:nth-child(2) { transition-delay: 45ms; }
+  .reveal-pending.is-revealed .site-tile:nth-child(3) { transition-delay: 90ms; }
+  .reveal-pending.is-revealed .site-tile:nth-child(4) { transition-delay: 135ms; }
+  .reveal-pending.is-revealed .site-tile:nth-child(5) { transition-delay: 180ms; }
+  .reveal-pending.is-revealed .site-tile:nth-child(6) { transition-delay: 225ms; }
+  .reveal-pending.is-revealed .site-tile:nth-child(7) { transition-delay: 270ms; }
+  .reveal-pending.is-revealed .site-tile:nth-child(8) { transition-delay: 315ms; }
+}
+html.motion-off .reveal-pending, html.motion-off .reveal-pending .site-tile { opacity: 1 !important; transform: none !important; transition: none !important; }
 /* User master switch: stop every transition/animation without removing the end
    states, so content stays visible and controls still work. */
 html.motion-off *,

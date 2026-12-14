@@ -125,11 +125,91 @@ function applyPreferences() {
   root.style.setProperty('--mouse-brightness', String(preferences.motion.sheenBrightness / 100));
   root.style.setProperty('--mouse-radius', `${preferences.motion.sheenRadius}px`);
   root.style.setProperty('--ambience-density', (0.5 + preferences.ambience.density / 100).toFixed(3));
+  root.dataset.ambienceParticles = preferences.ambience.particles ? 'on' : 'off';
   for (const [key, attribute] of Object.entries(FX_ATTRIBUTES)) {
     root.dataset[attribute] = preferences.motion[key] ? 'on' : 'off';
   }
 }
 applyPreferences();
+
+/* A single bounded Canvas loop draws the default low-density glow field.
+   Hidden pages and disabled/reduced motion stop the scheduler entirely. */
+const ambienceCanvas = document.querySelector('#ambience-canvas');
+const ambienceContext = ambienceCanvas?.getContext('2d', { alpha: true });
+let ambienceParticles = [];
+let ambienceFrame = 0;
+let ambienceLastFrame = 0;
+let ambienceWidth = 0;
+let ambienceHeight = 0;
+let ambienceDpr = 1;
+const ambiencePalette = ['255,255,255', '191,226,255', '255,211,231'];
+function resizeAmbience() {
+  if (!ambienceCanvas || !ambienceContext) return;
+  ambienceDpr = Math.min(window.devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.25 : 1.75);
+  ambienceWidth = window.innerWidth;
+  ambienceHeight = window.innerHeight;
+  ambienceCanvas.width = Math.round(ambienceWidth * ambienceDpr);
+  ambienceCanvas.height = Math.round(ambienceHeight * ambienceDpr);
+  ambienceCanvas.style.width = `${ambienceWidth}px`;
+  ambienceCanvas.style.height = `${ambienceHeight}px`;
+  ambienceContext.setTransform(ambienceDpr, 0, 0, ambienceDpr, 0, 0);
+  const phone = matchMedia('(max-width: 700px)').matches;
+  const density = preferences.ambience.density / 100;
+  const amount = Math.round((phone ? 18 : 34) * (.55 + density));
+  ambienceParticles = Array.from({ length: amount }, () => ({
+    x: Math.random() * ambienceWidth, y: Math.random() * ambienceHeight,
+    radius: 1 + Math.random() * 2, phase: Math.random() * Math.PI * 2,
+    speed: .08 + Math.random() * .22, drift: (Math.random() - .5) * .16,
+    alpha: .12 + Math.random() * .25, color: ambiencePalette[Math.floor(Math.random() * ambiencePalette.length)]
+  }));
+}
+function drawAmbience(now) {
+  ambienceFrame = 0;
+  if (!ambienceContext || document.hidden || !isMotionAllowed() || !preferences.ambience.particles) return;
+  if (now - ambienceLastFrame < 50) {
+    ambienceFrame = requestAnimationFrame(drawAmbience);
+    return;
+  }
+  const elapsed = Math.min(now - (ambienceLastFrame || now), 80);
+  ambienceLastFrame = now;
+  ambienceContext.clearRect(0, 0, ambienceWidth, ambienceHeight);
+  const scale = .5 + preferences.ambience.density / 100;
+  for (const particle of ambienceParticles) {
+    particle.y -= particle.speed * elapsed * scale;
+    particle.x += particle.drift * elapsed * scale + Math.sin(now / 1800 + particle.phase) * .08;
+    if (particle.y < -4) { particle.y = ambienceHeight + 3; particle.x = Math.random() * ambienceWidth; }
+    if (particle.x < -4) particle.x = ambienceWidth + 3;
+    if (particle.x > ambienceWidth + 4) particle.x = -3;
+    const pulse = .68 + .32 * Math.sin(now / 950 + particle.phase);
+    ambienceContext.beginPath();
+    ambienceContext.fillStyle = `rgba(${particle.color}, ${particle.alpha * pulse})`;
+    ambienceContext.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+    ambienceContext.fill();
+  }
+  ambienceFrame = requestAnimationFrame(drawAmbience);
+}
+function stopAmbience() {
+  if (ambienceFrame) cancelAnimationFrame(ambienceFrame);
+  ambienceFrame = 0;
+  ambienceLastFrame = 0;
+  ambienceContext?.clearRect(0, 0, ambienceWidth, ambienceHeight);
+}
+function syncAmbience() {
+  if (!ambienceCanvas || !ambienceContext) return;
+  if (document.hidden || !isMotionAllowed() || !preferences.ambience.particles) {
+    stopAmbience();
+    return;
+  }
+  if (!ambienceWidth || !ambienceHeight) resizeAmbience();
+  if (!ambienceFrame) ambienceFrame = requestAnimationFrame(drawAmbience);
+}
+if (ambienceContext) {
+  resizeAmbience();
+  syncAmbience();
+  window.addEventListener('resize', () => { resizeAmbience(); syncAmbience(); }, { passive: true });
+  document.addEventListener('visibilitychange', syncAmbience);
+  motionMedia.addEventListener('change', syncAmbience);
+}
 
 /* Clear the entrance state once the page has landed (or if its animation never
    fires), so the finished keyframes cannot pin transforms above hover styles. */
@@ -449,6 +529,11 @@ prefSwitches.forEach((button) => {
     applyPreferences();
     syncPreferencesUI();
     if (key === 'profile' || key === 'enabled') syncProfileEffects();
+    if (key === 'reveal') setupReveal();
+    if (group === 'ambience' || key === 'enabled') {
+      resizeAmbience();
+      syncAmbience();
+    }
   });
 });
 
@@ -459,6 +544,10 @@ prefRanges.forEach((input) => {
     savePreferences();
     applyPreferences();
     syncPreferencesUI();
+    if (group === 'ambience') {
+      resizeAmbience();
+      syncAmbience();
+    }
   });
 });
 
@@ -470,6 +559,10 @@ settingsMenu.querySelectorAll('[data-reset]').forEach((button) => {
     savePreferences();
     applyPreferences();
     syncPreferencesUI();
+    if (group === 'ambience') {
+      resizeAmbience();
+      syncAmbience();
+    }
   });
 });
 
@@ -484,6 +577,7 @@ motionMedia.addEventListener('change', () => {
   applyPreferences();
   syncPreferencesUI();
   syncProfileEffects();
+  syncAmbience();
 });
 
 syncPreferencesUI();
@@ -589,6 +683,46 @@ function renderLinks(container, links) {
 }
 renderLinks(document.querySelector('#daily-links'), NAVIGATION.daily);
 renderLinks(document.querySelector('#tool-links'), NAVIGATION.tools);
+
+/* Reveal below-the-fold groups once on touch-oriented viewports only. If the
+   API is missing or throws, no concealment class is applied and content stays visible. */
+const revealMedia = window.matchMedia('(max-width: 700px) and (hover: none)');
+let revealObserver = null;
+function clearReveal() {
+  revealObserver?.disconnect();
+  revealObserver = null;
+  document.querySelectorAll('.reveal-pending').forEach(element => {
+    element.classList.remove('reveal-pending', 'is-revealed');
+  });
+}
+function setupReveal() {
+  clearReveal();
+  if (!revealMedia.matches || !isMotionAllowed('reveal') || !('IntersectionObserver' in window)) return;
+  try {
+    revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const element = entry.target;
+        revealObserver.unobserve(element);
+        element.classList.add('is-revealed');
+        element.addEventListener('transitionend', () => {
+          element.classList.remove('reveal-pending', 'is-revealed');
+        }, { once: true });
+        window.setTimeout(() => element.classList.remove('reveal-pending', 'is-revealed'), 1000);
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: .08 });
+    document.querySelectorAll('.nav-section, .page-footer').forEach(element => {
+      if (element.getBoundingClientRect().top > innerHeight) {
+        element.classList.add('reveal-pending');
+        revealObserver.observe(element);
+      }
+    });
+  } catch {
+    clearReveal();
+  }
+}
+setupReveal();
+revealMedia.addEventListener('change', setupReveal);
 
 /* Profile card: a fixed one-line signature fades between short lines, and the
    corner star occasionally lets a tiny shard drift off. Both are paint only;
