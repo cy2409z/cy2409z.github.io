@@ -438,15 +438,30 @@ motionMedia.addEventListener('change', () => {
 syncPreferencesUI();
 selectSettingsTab(0, { animate: false });
 
-document.querySelector('#search-form').addEventListener('submit', (event) => {
+const searchForm = document.querySelector('#search-form');
+const searchInput = document.querySelector('#search-input');
+const searchClear = searchForm.querySelector('.search-clear');
+searchClear.hidden = false;
+searchClear.addEventListener('click', () => {
+  searchInput.value = '';
+  searchInput.focus({ preventScroll: true });
+  searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+});
+
+searchForm.addEventListener('submit', (event) => {
   event.preventDefault();
-  const query = document.querySelector('#search-input').value.trim();
+  const query = searchInput.value.trim();
   if (!query) {
-    document.querySelector('#search-input').focus();
+    searchInput.focus();
     return;
   }
+  if (isMotionAllowed('search')) searchForm.classList.add('is-submitting');
   window.location.assign(`https://www.bing.com/search?q=${encodeURIComponent(query)}`);
 });
+
+const resetSubmit = () => searchForm.classList.remove('is-submitting');
+searchForm.querySelector('.search-submit').addEventListener('animationend', resetSubmit);
+window.addEventListener('pageshow', resetSubmit);
 
 let toastTimer;
 function showToast(message) {
