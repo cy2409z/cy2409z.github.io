@@ -18,6 +18,7 @@ const FX_ATTRIBUTES = {
   material: 'fxMaterial', reveal: 'fxReveal'
 };
 const motionMedia = window.matchMedia('(prefers-reduced-motion: reduce)');
+let reducedMotion = motionMedia.matches;
 
 function cloneDefaults(group) {
   return JSON.parse(JSON.stringify(PREF_DEFAULTS[group]));
@@ -56,7 +57,7 @@ function getPreference(path) {
 }
 
 function isMotionAllowed(key) {
-  if (!preferences.motion.enabled || motionMedia.matches) return false;
+  if (!preferences.motion.enabled || reducedMotion) return false;
   return !key || preferences.motion[key] !== false;
 }
 
@@ -120,7 +121,7 @@ document.addEventListener('visibilitychange', clearSheen);
 function applyPreferences() {
   if (!isMotionAllowed('sheen')) clearSheen();
   const root = document.documentElement;
-  root.classList.toggle('motion-off', !preferences.motion.enabled || motionMedia.matches);
+  root.classList.toggle('motion-off', !preferences.motion.enabled || reducedMotion);
   root.style.setProperty('--motion-scale', (0.7 + preferences.motion.intensity / 100 * 0.6).toFixed(3));
   root.style.setProperty('--mouse-brightness', String(preferences.motion.sheenBrightness / 100));
   root.style.setProperty('--mouse-radius', `${preferences.motion.sheenRadius}px`);
@@ -145,23 +146,37 @@ let ambienceDpr = 1;
 const ambiencePalette = ['255,255,255', '191,226,255', '255,211,231'];
 function resizeAmbience() {
   if (!ambienceCanvas || !ambienceContext) return;
-  ambienceDpr = Math.min(window.devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.25 : 1.75);
-  ambienceWidth = window.innerWidth;
-  ambienceHeight = window.innerHeight;
-  ambienceCanvas.width = Math.round(ambienceWidth * ambienceDpr);
-  ambienceCanvas.height = Math.round(ambienceHeight * ambienceDpr);
-  ambienceCanvas.style.width = `${ambienceWidth}px`;
-  ambienceCanvas.style.height = `${ambienceHeight}px`;
-  ambienceContext.setTransform(ambienceDpr, 0, 0, ambienceDpr, 0, 0);
-  const phone = matchMedia('(max-width: 700px)').matches;
-  const density = preferences.ambience.density / 100;
-  const amount = Math.round((phone ? 18 : 34) * (.55 + density));
-  ambienceParticles = Array.from({ length: amount }, () => ({
+  const phone = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
+  const dpr = Math.min(window.devicePixelRatio || 1, phone ? 1.25 : 1.75);
+  const amount = Math.round((phone ? 18 : 34) * (.55 + preferences.ambience.density / 100));
+  // A scroll that reveals the mobile address bar fires resize; keep the field
+  // instead of scattering it again whenever only the viewport height changed.
+  const resized = window.innerWidth !== ambienceWidth || window.innerHeight !== ambienceHeight || dpr !== ambienceDpr;
+  if (resized && ambienceWidth && ambienceHeight) {
+    for (const particle of ambienceParticles) {
+      particle.x *= window.innerWidth / ambienceWidth;
+      particle.y *= window.innerHeight / ambienceHeight;
+    }
+  }
+  if (resized) {
+    ambienceDpr = dpr;
+    ambienceWidth = window.innerWidth;
+    ambienceHeight = window.innerHeight;
+    ambienceCanvas.width = Math.round(ambienceWidth * ambienceDpr);
+    ambienceCanvas.height = Math.round(ambienceHeight * ambienceDpr);
+    ambienceCanvas.style.width = `${ambienceWidth}px`;
+    ambienceCanvas.style.height = `${ambienceHeight}px`;
+    ambienceContext.setTransform(ambienceDpr, 0, 0, ambienceDpr, 0, 0);
+  }
+  if (ambienceParticles.length > amount) ambienceParticles.length = amount;
+  while (ambienceParticles.length < amount) ambienceParticles.push({
     x: Math.random() * ambienceWidth, y: Math.random() * ambienceHeight,
-    radius: 1 + Math.random() * 2, phase: Math.random() * Math.PI * 2,
-    speed: .08 + Math.random() * .22, drift: (Math.random() - .5) * .16,
+    radius: .5 + Math.random(), phase: Math.random() * Math.PI * 2,
+    // px per millisecond; at the default density this drifts upward at
+    // roughly 6-26 px/s, slow enough to read as dust rather than rain.
+    speed: .008 + Math.random() * .024, drift: (Math.random() - .5) * .02,
     alpha: .12 + Math.random() * .25, color: ambiencePalette[Math.floor(Math.random() * ambiencePalette.length)]
-  }));
+  });
 }
 function drawAmbience(now) {
   ambienceFrame = 0;
@@ -200,15 +215,13 @@ function syncAmbience() {
     stopAmbience();
     return;
   }
-  if (!ambienceWidth || !ambienceHeight) resizeAmbience();
+  resizeAmbience();
   if (!ambienceFrame) ambienceFrame = requestAnimationFrame(drawAmbience);
 }
 if (ambienceContext) {
-  resizeAmbience();
   syncAmbience();
-  window.addEventListener('resize', () => { resizeAmbience(); syncAmbience(); }, { passive: true });
+  window.addEventListener('resize', syncAmbience, { passive: true });
   document.addEventListener('visibilitychange', syncAmbience);
-  motionMedia.addEventListener('change', syncAmbience);
 }
 
 /* Clear the entrance state once the page has landed (or if its animation never
@@ -495,7 +508,7 @@ function syncPreferencesUI() {
   });
   const systemNote = settingsMenu.querySelector('#motion-system-note');
   if (systemNote) {
-    const reduced = motionMedia.matches;
+    const reduced = reducedMotion;
     systemNote.textContent = reduced ? '系统已开启“减少动态”，动效当前不会播放。' : '系统“减少动态”优先于这里的设置。';
     systemNote.classList.toggle('is-active', reduced);
   }
@@ -530,10 +543,7 @@ prefSwitches.forEach((button) => {
     syncPreferencesUI();
     if (key === 'profile' || key === 'enabled') syncProfileEffects();
     if (key === 'reveal') setupReveal();
-    if (group === 'ambience' || key === 'enabled') {
-      resizeAmbience();
-      syncAmbience();
-    }
+    if (key === 'particles' || key === 'enabled') syncAmbience();
   });
 });
 
@@ -544,10 +554,7 @@ prefRanges.forEach((input) => {
     savePreferences();
     applyPreferences();
     syncPreferencesUI();
-    if (group === 'ambience') {
-      resizeAmbience();
-      syncAmbience();
-    }
+    if (group === 'ambience') syncAmbience();
   });
 });
 
@@ -560,10 +567,7 @@ settingsMenu.querySelectorAll('[data-reset]').forEach((button) => {
     savePreferences();
     applyPreferences();
     syncPreferencesUI();
-    if (group === 'ambience') {
-      resizeAmbience();
-      syncAmbience();
-    }
+    syncAmbience();
   });
 });
 
@@ -574,7 +578,8 @@ settingsPanels.forEach((panel) => {
   });
 });
 
-motionMedia.addEventListener('change', () => {
+motionMedia.addEventListener('change', event => {
+  reducedMotion = event.matches;
   applyPreferences();
   syncPreferencesUI();
   syncProfileEffects();

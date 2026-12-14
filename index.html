@@ -28,6 +28,7 @@
 </head>
 <body data-material="glass">
   <div class="backdrop" aria-hidden="true"></div>
+  <canvas id="ambience-canvas" aria-hidden="true"></canvas>
   <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.2 4.2"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
@@ -111,7 +112,7 @@
             <span class="pref-slider-value" id="pref-ambience-density-value">偏低</span>
             <input class="pref-range" id="pref-ambience-density" type="range" min="0" max="100" step="5" value="30" data-range="ambience.density">
           </label>
-          <p class="pref-note">氛围效果待上线，目前可预先保存设置。</p>
+          <p class="pref-note">微光粒子默认开启。流星、樱花<span class="mouse-only">和星光轨迹</span>将在后续接入。</p>
           <button class="pref-reset" type="button" data-reset="ambience">恢复默认氛围</button>
         </div>
       </div>
