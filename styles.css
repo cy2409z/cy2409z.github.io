@@ -34,6 +34,40 @@ body[data-material="control"] { color-scheme: dark; --ink: #f7f8ff; --muted-ink:
 .material { position: relative; color: var(--ink); background: var(--surface); border: 1px solid var(--edge); box-shadow: var(--shadow); -webkit-backdrop-filter: var(--backdrop); backdrop-filter: var(--backdrop); transition: background-color var(--tint-dur) ease, border-color var(--tint-dur) ease, color var(--tint-dur) ease, box-shadow var(--tint-dur) ease; }
 .material::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: var(--sheen); box-shadow: var(--inner); }
 .material > * { position: relative; }
+/* Keep the static material sheen. The moving light has a soft center and a
+   separately masked 1px rim, both below text and independent of hit testing. */
+body[data-material="milk"] { --light-rgb: 140 194 255; --light-alpha: .13; }
+body[data-material="clear"] { --light-alpha: .19; }
+body[data-material="css"] { --light-alpha: .21; }
+body[data-material="glass"] { --light-alpha: .28; }
+body[data-material="control"] { --light-alpha: .105; }
+body[data-material="reference"] { --light-alpha: .23; }
+.material > .pointer-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity .32s ease-out;
+  background: radial-gradient(circle 165px at var(--light-x) var(--light-y),
+    rgb(var(--light-rgb, 255 255 255) / var(--light-alpha)), transparent);
+}
+.pointer-light::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(circle 120px at var(--light-x) var(--light-y),
+    rgb(var(--light-rgb, 255 255 255) / calc(var(--light-alpha) * 3)), transparent);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+.is-lit > .pointer-light { opacity: calc(.76 * var(--motion-scale, 1)); transition-duration: .12s; }
+.settings-wrap.is-open .settings-button > .pointer-light,
+html.motion-off .pointer-light, html[data-fx-sheen="off"] .pointer-light { display: none; }
 html[data-fx-material="off"] { --tint-dur: 0s; }
 
 /* Reference-inspired light glass + soft-focus wallpaper, enabled as one preset.

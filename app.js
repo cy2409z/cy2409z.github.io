@@ -58,7 +58,64 @@ function isMotionAllowed(key) {
   return !key || preferences.motion[key] !== false;
 }
 
+let litSurface = null;
+let sheenFrame = 0;
+let sheenTimer = 0;
+
+function clearSheen() {
+  cancelAnimationFrame(sheenFrame);
+  clearTimeout(sheenTimer);
+  litSurface?.classList.remove('is-lit');
+  litSurface = null;
+}
+
+function showSheen(event, tap) {
+  if (!isMotionAllowed('sheen')) return;
+  const surface = event.target.closest('.material:not(.toast, .settings-button[aria-expanded="true"])');
+  if (!surface) return;
+  const { clientX, clientY } = event;
+  cancelAnimationFrame(sheenFrame);
+  sheenFrame = requestAnimationFrame(() => {
+    const rect = surface.getBoundingClientRect();
+    if (!rect.width || !rect.height || clientX < rect.left || clientX > rect.right ||
+        clientY < rect.top || clientY > rect.bottom || surface.matches('[aria-expanded="true"]')) return;
+    if (surface !== litSurface) {
+      clearSheen();
+      litSurface = surface;
+    }
+    // Create a decorative layer only on visited surfaces, behind their content.
+    let light = surface.querySelector('.pointer-light');
+    if (!light) {
+      light = document.createElement('span');
+      light.className = 'pointer-light';
+      light.setAttribute('aria-hidden', 'true');
+      surface.prepend(light);
+    }
+    light.style.setProperty('--light-x', `${(clientX - rect.left) / rect.width * 100}%`);
+    light.style.setProperty('--light-y', `${(clientY - rect.top) / rect.height * 100}%`);
+    surface.classList.add('is-lit');
+    clearTimeout(sheenTimer);
+    if (tap) sheenTimer = setTimeout(clearSheen, 220);
+  });
+}
+
+// Scrolling cancels the pointer, so only a completed tap gets a pulse.
+document.addEventListener('pointerup', event => {
+  if (event.pointerType === 'touch' || event.pointerType === 'pen') showSheen(event, true);
+});
+document.addEventListener('pointermove', event => {
+  if (event.pointerType === 'mouse') showSheen(event, false);
+}, { passive: true });
+document.addEventListener('pointerout', event => {
+  if (event.pointerType !== 'mouse') return;
+  const surface = event.target.closest('.material');
+  if (surface && !surface.contains(event.relatedTarget)) clearSheen();
+});
+window.addEventListener('blur', clearSheen);
+document.addEventListener('visibilitychange', clearSheen);
+
 function applyPreferences() {
+  if (!isMotionAllowed('sheen')) clearSheen();
   const root = document.documentElement;
   root.classList.toggle('motion-off', !preferences.motion.enabled || motionMedia.matches);
   root.style.setProperty('--motion-scale', (0.7 + preferences.motion.intensity / 100 * 0.6).toFixed(3));
