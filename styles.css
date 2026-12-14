@@ -49,8 +49,17 @@ body[data-material="reference"] { --light-alpha: .23; }
   border-radius: inherit;
   opacity: 0;
   transition: opacity .32s ease-out;
-  background: radial-gradient(circle 165px at var(--light-x) var(--light-y),
-    rgb(var(--light-rgb, 255 255 255) / var(--light-alpha)), transparent);
+  --glow: var(--light-alpha);
+  --rim: calc(var(--light-alpha) * 3);
+  background: radial-gradient(circle var(--radius, 165px) at var(--light-x) var(--light-y),
+    rgb(var(--light-rgb, 255 255 255) / var(--glow)), transparent);
+}
+/* Keep the short touch pulse independent of the mouse controls. */
+.material > .mouse-light {
+  --radius: var(--mouse-radius);
+  --rim-radius: calc(var(--radius) * .75);
+  --glow: calc(var(--light-alpha) * 3 * var(--mouse-brightness));
+  --rim: calc(var(--glow) * 1.8);
 }
 .pointer-light::after {
   content: "";
@@ -58,8 +67,8 @@ body[data-material="reference"] { --light-alpha: .23; }
   inset: 0;
   border-radius: inherit;
   padding: 1px;
-  background: radial-gradient(circle 120px at var(--light-x) var(--light-y),
-    rgb(var(--light-rgb, 255 255 255) / calc(var(--light-alpha) * 3)), transparent);
+  background: radial-gradient(circle var(--rim-radius, 120px) at var(--light-x) var(--light-y),
+    rgb(var(--light-rgb, 255 255 255) / var(--rim)), transparent);
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -338,6 +347,14 @@ html[data-fx-nav="on"]:not(.motion-off) .placeholder:is(:active, .is-pressed) {
 .switch:disabled { opacity: .38; }
 .switch:focus-visible { outline-offset: 2px; }
 .pref-slider { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin: 12px 2px 0; padding-top: 13px; border-top: 1px solid var(--soft-edge); }
+.mouse-only { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .mouse-only { display: block; }
+}
+.sheen-controls { margin: 0 2px 5px; padding: 2px 0 2px 12px; border-left: 1px solid var(--soft-edge); }
+.sheen-controls .pref-slider { margin: 0; padding: 0; border: 0; }
+.sheen-controls .pref-slider + .pref-slider { margin-top: 6px; }
+.sheen-controls .pref-slider-title { font-size: .73rem; }
 .pref-slider-title { font-size: .8rem; }
 .pref-slider-value { align-self: center; color: var(--muted-ink); font-size: .68rem; }
 .pref-range { grid-column: 1 / -1; width: 100%; margin: 7px 0 2px; accent-color: var(--accent); cursor: pointer; }

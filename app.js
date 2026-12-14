@@ -7,7 +7,8 @@ const PREFERENCES_KEY = 'glasshome.preferences';
 const PREF_DEFAULTS = {
   motion: {
     enabled: true, pageEnter: true, sheen: true, nav: true, search: true, clock: true,
-    profile: true, music: true, panel: true, material: true, reveal: true, intensity: 50
+    profile: true, music: true, panel: true, material: true, reveal: true, intensity: 50,
+    sheenBrightness: 65, sheenRadius: 80
   },
   ambience: { particles: true, meteors: false, sakura: false, trail: false, density: 30 }
 };
@@ -35,7 +36,8 @@ function loadPreferences() {
       const fallback = defaults[key];
       if (typeof fallback === 'boolean' && typeof source[key] === 'boolean') loaded[group][key] = source[key];
       if (typeof fallback === 'number' && Number.isFinite(source[key])) {
-        loaded[group][key] = Math.min(100, Math.max(0, Math.round(source[key])));
+        const [min, max] = key === 'sheenRadius' ? [40, 200] : [0, 100];
+        loaded[group][key] = Math.min(max, Math.max(min, Math.round(source[key])));
       }
     }
   }
@@ -91,6 +93,7 @@ function showSheen(event, tap) {
       light.setAttribute('aria-hidden', 'true');
       surface.prepend(light);
     }
+    light.classList.toggle('mouse-light', !tap);
     light.style.setProperty('--light-x', `${(clientX - rect.left) / rect.width * 100}%`);
     light.style.setProperty('--light-y', `${(clientY - rect.top) / rect.height * 100}%`);
     surface.classList.add('is-lit');
@@ -119,6 +122,8 @@ function applyPreferences() {
   const root = document.documentElement;
   root.classList.toggle('motion-off', !preferences.motion.enabled || motionMedia.matches);
   root.style.setProperty('--motion-scale', (0.7 + preferences.motion.intensity / 100 * 0.6).toFixed(3));
+  root.style.setProperty('--mouse-brightness', String(preferences.motion.sheenBrightness / 100));
+  root.style.setProperty('--mouse-radius', `${preferences.motion.sheenRadius}px`);
   root.style.setProperty('--ambience-density', (0.5 + preferences.ambience.density / 100).toFixed(3));
   for (const [key, attribute] of Object.entries(FX_ATTRIBUTES)) {
     root.dataset[attribute] = preferences.motion[key] ? 'on' : 'off';
@@ -335,6 +340,14 @@ const motionPanel = settingsMenu.querySelector('#panel-motion');
 const prefSwitches = Array.from(settingsMenu.querySelectorAll('[data-pref]'));
 const prefRanges = Array.from(settingsMenu.querySelectorAll('[data-range]'));
 const RANGE_COPY = {
+  'motion.sheenBrightness': {
+    output: settingsMenu.querySelector('#sheen-brightness-value'),
+    label: value => `${value}%`
+  },
+  'motion.sheenRadius': {
+    output: settingsMenu.querySelector('#sheen-radius-value'),
+    label: value => `${value} px`
+  },
   'motion.intensity': {
     output: settingsMenu.querySelector('#pref-motion-intensity-value'),
     label: (value) => (value < 35 ? '轻柔' : value > 65 ? '活泼' : '适中')
@@ -395,7 +408,7 @@ function syncPreferencesUI() {
   const masterOff = !preferences.motion.enabled;
   motionPanel.querySelectorAll('.switch, .pref-range').forEach((control) => {
     if (control.dataset.pref === 'motion.enabled') return;
-    control.disabled = masterOff;
+    control.disabled = masterOff || (!preferences.motion.sheen && control.closest('.sheen-controls') !== null);
   });
   const systemNote = settingsMenu.querySelector('#motion-system-note');
   if (systemNote) {

@@ -69,6 +69,18 @@
             </div>
             <div class="pref-row"><div class="pref-copy"><span id="fx-page-enter">页面入场</span><small>分组依次浮现</small></div><button class="switch" type="button" role="switch" aria-checked="true" data-pref="motion.pageEnter" aria-labelledby="fx-page-enter"><span class="switch-track" aria-hidden="true"></span></button></div>
             <div class="pref-row"><div class="pref-copy"><span id="fx-sheen">玻璃反射高光</span><small>跟随鼠标的柔光</small></div><button class="switch" type="button" role="switch" aria-checked="true" data-pref="motion.sheen" aria-labelledby="fx-sheen"><span class="switch-track" aria-hidden="true"></span></button></div>
+            <div class="sheen-controls mouse-only">
+              <label class="pref-slider" for="sheen-brightness">
+                <span class="pref-slider-title">高光亮度</span>
+                <span class="pref-slider-value" id="sheen-brightness-value" aria-hidden="true">65%</span>
+                <input class="pref-range" id="sheen-brightness" type="range" min="0" max="100" value="65" data-range="motion.sheenBrightness">
+              </label>
+              <label class="pref-slider" for="sheen-radius">
+                <span class="pref-slider-title">光晕半径</span>
+                <span class="pref-slider-value" id="sheen-radius-value" aria-hidden="true">80 px</span>
+                <input class="pref-range" id="sheen-radius" type="range" min="40" max="200" value="80" data-range="motion.sheenRadius">
+              </label>
+            </div>
             <div class="pref-row"><div class="pref-copy"><span id="fx-nav">导航卡片</span><small>悬浮与按压反馈</small></div><button class="switch" type="button" role="switch" aria-checked="true" data-pref="motion.nav" aria-labelledby="fx-nav"><span class="switch-track" aria-hidden="true"></span></button></div>
             <div class="pref-row"><div class="pref-copy"><span id="fx-search">搜索框</span><small>聚焦与提交反馈</small></div><button class="switch" type="button" role="switch" aria-checked="true" data-pref="motion.search" aria-labelledby="fx-search"><span class="switch-track" aria-hidden="true"></span></button></div>
             <div class="pref-row"><div class="pref-copy"><span id="fx-clock">时间数字</span><small>数字滚轮切换</small></div><button class="switch" type="button" role="switch" aria-checked="true" data-pref="motion.clock" aria-labelledby="fx-clock"><span class="switch-track" aria-hidden="true"></span></button></div>
