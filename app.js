@@ -556,6 +556,7 @@ settingsMenu.querySelectorAll('[data-reset]').forEach((button) => {
     const group = button.dataset.reset;
     if (!PREF_DEFAULTS[group]) return;
     preferences[group] = cloneDefaults(group);
+    if (group === 'motion') syncProfileEffects();
     savePreferences();
     applyPreferences();
     syncPreferencesUI();
@@ -731,9 +732,9 @@ const PROFILE_SIGNATURES = [
   '把喜欢的，留在这里。',
   '慢慢来，比较快。',
   '今天也有一点小光亮。',
-  '读一点，写一点，去看看世界。',
+  '读写之间，去看世界。',
   '留一点时间，给自己。',
-  '安静地，把日子过成喜欢的样子。'
+  '把日子过成喜欢的样子。'
 ];
 const profileCard = document.querySelector('.profile-card');
 const profileSignature = document.querySelector('#profile-signature');
@@ -759,7 +760,8 @@ function scheduleSignature() {
 }
 
 function rotateSignature() {
-  if (!isMotionAllowed('profile') || signatureSwapping) return;
+  if (!isMotionAllowed('profile') || document.hidden || signatureSwapping) return;
+  window.clearTimeout(signatureTimer);
   const next = signatureIndex + 1;
   signatureSwapping = true;
   signatureText.classList.remove('is-entering');
@@ -778,14 +780,13 @@ signatureText.addEventListener('animationend', (event) => {
   if (event.animationName === 'signature-in') signatureText.classList.remove('is-entering');
 });
 showSignature(0);
-scheduleSignature();
 
 function showShard() {
   if (!isMotionAllowed('profile') || document.hidden) return;
   const rect = profileCard.getBoundingClientRect();
   const star = profileStar.getBoundingClientRect();
   if (!rect.width || !star.width) return;
-  // Two or three dots leave the star; each is its own element and removes itself.
+  // Each shard removes itself when its flight finishes.
   const count = 2 + Math.round(Math.random() * 2);
   for (let i = 0; i < count; i += 1) {
     const shard = document.createElement('span');
@@ -816,22 +817,18 @@ function scheduleShard() {
 }
 
 function syncProfileEffects() {
-  if (isMotionAllowed('profile')) {
+  window.clearTimeout(signatureTimer);
+  window.clearTimeout(shardTimer);
+  signatureText.classList.remove('is-leaving', 'is-entering');
+  signatureSwapping = false;
+  profileCard.querySelectorAll('.profile-shard').forEach(shard => shard.remove());
+  if (isMotionAllowed('profile') && !document.hidden) {
     scheduleSignature();
     scheduleShard();
-  } else {
-    window.clearTimeout(signatureTimer);
-    window.clearTimeout(shardTimer);
-    signatureText.classList.remove('is-leaving', 'is-entering');
-    signatureSwapping = false;
   }
 }
-scheduleShard();
-
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) window.clearTimeout(shardTimer);
-  else scheduleShard();
-});
+syncProfileEffects();
+document.addEventListener('visibilitychange', syncProfileEffects);
 
 // Native dialog provides focus containment, Escape dismissal, and focus return.
 // No audio source is attached: cover, lyrics and controls are intentionally placeholders.

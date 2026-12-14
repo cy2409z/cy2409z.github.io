@@ -198,13 +198,17 @@ html[data-fx-search="on"]:not(.motion-off) .is-submitting .search-submit svg {
 .profile-card, .music-card { border-radius: 23px; min-height: 186px; padding: 30px; }
 .profile-card { display: flex; align-items: center; gap: 25px; }
 .avatar { display: block; width: 94px; height: 94px; object-fit: cover; border: 3px solid #ffffffb3; border-radius: 24px; box-shadow: 0 6px 18px #29477124; }
-.profile-copy { min-width: 0; }
+.profile-copy { flex: 1; min-width: 0; }
 .profile-copy h1 { font-size: 1.9rem; font-weight: 650; letter-spacing: .06em; margin: 8px 0 5px; line-height: 1.3; }
 .profile-handle { margin: 0; color: var(--muted-ink); font-size: .9rem; letter-spacing: .055em; }
 /* The rotating signature keeps one line of fixed height, so switching copy
    never resizes the card. It is paint only; assistive tech reads the live copy. */
 .profile-signature { margin: 9px 0 0; height: 1.8em; overflow: hidden; color: var(--muted-ink); font-size: .74rem; line-height: 1.8; letter-spacing: .03em; transition: color var(--tint-dur) ease; }
-.signature-text { display: block; opacity: 1; transform: none; }
+.signature-text { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 700px) {
+  .feature-grid .profile-card { padding-block: 14px; }
+  .profile-copy .profile-signature { margin-top: 5px; }
+}
 html[data-fx-profile="on"]:not(.motion-off) .avatar {
   transform-origin: 50% 50%;
   transition: transform .42s cubic-bezier(.34,1.56,.64,1), box-shadow .3s ease, border-color var(--tint-dur) ease;
@@ -213,6 +217,7 @@ html[data-fx-profile="on"]:not(.motion-off) .profile-card .profile-star {
   display: inline-block;
   transform-origin: 50% 50%;
   animation: star-twinkle 5.6s ease-in-out infinite;
+  transition: scale .4s cubic-bezier(.34,1.56,.64,1), rotate .4s ease;
 }
 html[data-fx-profile="on"]:not(.motion-off) .signature-text.is-leaving {
   animation: signature-out .26s cubic-bezier(.32,.72,0,1) both;
@@ -220,15 +225,10 @@ html[data-fx-profile="on"]:not(.motion-off) .signature-text.is-leaving {
 html[data-fx-profile="on"]:not(.motion-off) .signature-text.is-entering {
   animation: signature-in .42s cubic-bezier(.32,.72,0,1) both;
 }
-/* Reduce motion keeps the copy swap; only the travel is removed. */
-@media (prefers-reduced-motion: reduce) {
-  .signature-text.is-leaving, .signature-text.is-entering { animation-name: none !important; }
-}
 @keyframes star-twinkle {
-  0%, 100% { opacity: 1; transform: rotate(0deg) scale(1); }
-  42% { opacity: .38; transform: rotate(-10deg) scale(.88); }
-  58% { opacity: .92; transform: rotate(5deg) scale(1.06); }
-  78% { opacity: .55; transform: rotate(18deg) scale(.94); }
+  0%, 66%, 100% { opacity: 1; transform: none; }
+  76% { opacity: .48; transform: rotate(-10deg) scale(.94); }
+  84% { opacity: 1; transform: rotate(8deg) scale(1.06); }
 }
 @keyframes signature-out { to { opacity: 0; transform: translate3d(0, calc(-6px * var(--motion-scale, 1)), 0); } }
 @keyframes signature-in { from { opacity: 0; transform: translate3d(0, calc(7px * var(--motion-scale, 1)), 0); } to { opacity: 1; transform: none; } }
@@ -246,9 +246,8 @@ html[data-fx-profile="on"]:not(.motion-off) .signature-text.is-entering {
     border-color: #fff;
   }
   html[data-fx-profile="on"]:not(.motion-off) .profile-card:hover .profile-star {
-    animation-play-state: paused;
-    transform: rotate(24deg) scale(calc(1 + .16 * var(--motion-scale, 1)));
-    transition: transform .4s cubic-bezier(.34,1.56,.64,1);
+    scale: calc(1 + .16 * var(--motion-scale, 1));
+    rotate: 12deg;
   }
 }
 /* A stray sparkle from the star dies where it was born. */
