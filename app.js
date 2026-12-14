@@ -837,15 +837,30 @@ const musicOpen = document.querySelector('#music-open');
 const musicClose = document.querySelector('#music-close');
 const musicCover = musicDialog.querySelector('.album-large');
 const musicContents = Array.from(musicDialog.querySelectorAll('.player-info > :not(.album-large), .lyrics-preview, .player-note'));
-let musicTransitionBusy = false;
 let musicSourceRect = null;
 let musicAnimations = [];
+let musicToken = 0;
 
 function clearMusicTransition() {
   musicAnimations.forEach(animation => animation.cancel());
   musicAnimations = [];
   musicOpen.classList.remove('music-source-hidden');
-  musicTransitionBusy = false;
+}
+
+// Capture the painted state so a close that interrupts the opening run
+// continues from where the cover and dialog actually are, without a snap.
+function paintedState(element) {
+  const style = getComputedStyle(element);
+  return { opacity: style.opacity, transform: style.transform === 'none' ? 'none' : style.transform };
+}
+
+function coverGeometry(target) {
+  return {
+    dx: musicSourceRect.left - target.left,
+    dy: musicSourceRect.top - target.top,
+    sx: musicSourceRect.width / target.width,
+    sy: musicSourceRect.height / target.height
+  };
 }
 
 function openMusicDialog() {
@@ -856,11 +871,8 @@ function openMusicDialog() {
   const target = musicCover.getBoundingClientRect();
   if (!musicSourceRect.width || !target.width) return;
   musicOpen.classList.add('music-source-hidden');
-  musicTransitionBusy = true;
-  const dx = musicSourceRect.left - target.left;
-  const dy = musicSourceRect.top - target.top;
-  const sx = musicSourceRect.width / target.width;
-  const sy = musicSourceRect.height / target.height;
+  const token = ++musicToken;
+  const { dx, dy, sx, sy } = coverGeometry(target);
   musicAnimations = [
     musicDialog.animate([
       { opacity: 0, transform: 'translateY(12px) scale(.98)' },
@@ -877,36 +889,40 @@ function openMusicDialog() {
       { opacity: 1, transform: 'none' }
     ], { duration: 320, delay: 120 + index * 45, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' }));
   });
-  Promise.allSettled(musicAnimations.map(animation => animation.finished)).then(clearMusicTransition);
+  Promise.allSettled(musicAnimations.map(animation => animation.finished)).then(() => {
+    if (token === musicToken) clearMusicTransition();
+  });
 }
 
 function closeMusicDialog() {
-  if (!musicDialog.open || musicTransitionBusy) return;
+  if (!musicDialog.open) return;
   if (!isMotionAllowed('music') || !musicSourceRect) {
     musicDialog.close();
     return;
   }
-  musicTransitionBusy = true;
+  const dialogFrom = paintedState(musicDialog);
+  const coverFrom = paintedState(musicCover);
+  const contentsFrom = musicContents.map(element => ({ element, ...paintedState(element) }));
+  clearMusicTransition();
+  const token = ++musicToken;
   const target = musicCover.getBoundingClientRect();
-  const dx = musicSourceRect.left - target.left;
-  const dy = musicSourceRect.top - target.top;
-  const sx = musicSourceRect.width / target.width;
-  const sy = musicSourceRect.height / target.height;
+  const { dx, dy, sx, sy } = coverGeometry(target);
   const duration = 400;
   musicAnimations = [
     musicDialog.animate([
-      { opacity: 1, transform: 'none' },
+      dialogFrom,
       { opacity: 0, transform: 'translateY(10px) scale(.98)' }
     ], { duration, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' }),
     musicCover.animate([
-      { transformOrigin: '0 0', transform: 'none', borderRadius: '21px' },
+      { transformOrigin: '0 0', transform: coverFrom.transform, borderRadius: '21px' },
       { transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, borderRadius: '17px' }
     ], { duration, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' }),
-    ...musicContents.map(element => element.animate([
-      { opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(8px)' }
+    ...contentsFrom.map(({ element, opacity, transform }) => element.animate([
+      { opacity, transform }, { opacity: 0, transform: 'translateY(8px)' }
     ], { duration: 250, easing: 'ease-in', fill: 'both' }))
   ];
   musicAnimations[0].finished.catch(() => {}).then(() => {
+    if (token !== musicToken) return;
     if (musicDialog.open) musicDialog.close();
     clearMusicTransition();
   });
@@ -917,11 +933,6 @@ musicClose.addEventListener('click', closeMusicDialog);
 musicDialog.addEventListener('cancel', event => {
   if (!isMotionAllowed('music')) return;
   event.preventDefault();
-  // Escape during the shared-element opening transition must still dismiss.
-  if (musicTransitionBusy) {
-    musicAnimations.forEach(animation => animation.cancel());
-    clearMusicTransition();
-  }
   closeMusicDialog();
 });
 musicDialog.addEventListener('click', event => {
