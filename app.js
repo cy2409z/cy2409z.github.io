@@ -502,6 +502,21 @@ function renderLinks(container, links) {
       label.textContent = '待添加';
       tile.addEventListener('click', () => showToast('这里先留个位置，网址自定义将在后续接入。'));
     }
+    // Keep a quick touch visible for one press transition without holding the link.
+    let releaseTimer;
+    let pressedAt;
+    tile.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse' || !event.isPrimary || !isMotionAllowed('nav')) return;
+      clearTimeout(releaseTimer);
+      pressedAt = performance.now();
+      tile.classList.add('is-pressed');
+    });
+    tile.addEventListener('pointerup', event => {
+      if (!event.isPrimary || !tile.classList.contains('is-pressed')) return;
+      const remaining = Math.max(0, 120 - (performance.now() - pressedAt));
+      releaseTimer = setTimeout(() => tile.classList.remove('is-pressed'), remaining);
+    });
+    tile.addEventListener('pointercancel', () => tile.classList.remove('is-pressed'));
     tile.append(icon, label);
     container.append(tile);
   });
