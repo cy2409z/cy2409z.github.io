@@ -198,6 +198,74 @@ html[data-fx-search="on"]:not(.motion-off) .is-submitting .search-submit svg {
 .profile-copy { min-width: 0; }
 .profile-copy h1 { font-size: 1.9rem; font-weight: 650; letter-spacing: .06em; margin: 8px 0 5px; line-height: 1.3; }
 .profile-handle { margin: 0; color: var(--muted-ink); font-size: .9rem; letter-spacing: .055em; }
+/* The rotating signature keeps one line of fixed height, so switching copy
+   never resizes the card. It is paint only; assistive tech reads the live copy. */
+.profile-signature { margin: 9px 0 0; height: 1.8em; overflow: hidden; color: var(--muted-ink); font-size: .74rem; line-height: 1.8; letter-spacing: .03em; transition: color var(--tint-dur) ease; }
+.signature-text { display: block; opacity: 1; transform: none; }
+html[data-fx-profile="on"]:not(.motion-off) .avatar {
+  transform-origin: 50% 50%;
+  transition: transform .42s cubic-bezier(.34,1.56,.64,1), box-shadow .3s ease, border-color var(--tint-dur) ease;
+}
+html[data-fx-profile="on"]:not(.motion-off) .profile-card .profile-star {
+  display: inline-block;
+  transform-origin: 50% 50%;
+  animation: star-twinkle 5.6s ease-in-out infinite;
+}
+html[data-fx-profile="on"]:not(.motion-off) .signature-text.is-leaving {
+  animation: signature-out .26s cubic-bezier(.32,.72,0,1) both;
+}
+html[data-fx-profile="on"]:not(.motion-off) .signature-text.is-entering {
+  animation: signature-in .42s cubic-bezier(.32,.72,0,1) both;
+}
+/* Reduce motion keeps the copy swap; only the travel is removed. */
+@media (prefers-reduced-motion: reduce) {
+  .signature-text.is-leaving, .signature-text.is-entering { animation-name: none !important; }
+}
+@keyframes star-twinkle {
+  0%, 100% { opacity: 1; transform: rotate(0deg) scale(1); }
+  42% { opacity: .38; transform: rotate(-10deg) scale(.88); }
+  58% { opacity: .92; transform: rotate(5deg) scale(1.06); }
+  78% { opacity: .55; transform: rotate(18deg) scale(.94); }
+}
+@keyframes signature-out { to { opacity: 0; transform: translate3d(0, calc(-6px * var(--motion-scale, 1)), 0); } }
+@keyframes signature-in { from { opacity: 0; transform: translate3d(0, calc(7px * var(--motion-scale, 1)), 0); } to { opacity: 1; transform: none; } }
+/* Touch: a quick press gives the same tilt without letting a tap stick. */
+@media (hover: none) {
+  html[data-fx-profile="on"]:not(.motion-off) .profile-card:active .avatar {
+    transform: scale(calc(1 + .05 * var(--motion-scale, 1))) rotate(calc(-4deg * var(--motion-scale, 1)));
+    transition-duration: .14s, .3s, var(--tint-dur);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  html[data-fx-profile="on"]:not(.motion-off) .profile-card:hover .avatar {
+    transform: scale(calc(1 + .07 * var(--motion-scale, 1))) rotate(calc(-4deg * var(--motion-scale, 1)));
+    box-shadow: 0 10px 24px #2947713d, 0 0 26px 2px #a9d4ff80;
+    border-color: #fff;
+  }
+  html[data-fx-profile="on"]:not(.motion-off) .profile-card:hover .profile-star {
+    animation-play-state: paused;
+    transform: rotate(24deg) scale(calc(1 + .16 * var(--motion-scale, 1)));
+    transition: transform .4s cubic-bezier(.34,1.56,.64,1);
+  }
+}
+/* A stray sparkle from the star dies where it was born. */
+.profile-shard {
+  position: absolute;
+  left: var(--shard-x);
+  top: var(--shard-y);
+  width: var(--shard-size);
+  height: var(--shard-size);
+  border-radius: 50%;
+  background: rgb(var(--light-rgb, 255 255 255) / .85);
+  pointer-events: none;
+  opacity: 0;
+  animation: shard-fly var(--shard-duration, .9s) cubic-bezier(.2,.7,.2,1) both;
+}
+@keyframes shard-fly {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); }
+  18% { opacity: .9; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--shard-dx)), calc(-50% + var(--shard-dy))) scale(.2); }
+}
 .profile-card .profile-star { position: absolute; right: 24px; top: 21px; color: var(--accent); font-size: 1.7rem; }
 .music-card { display: flex; align-items: center; gap: 23px; text-align: left; width: 100%; transition: transform .2s, box-shadow var(--tint-dur), background-color var(--tint-dur) ease, border-color var(--tint-dur) ease, color var(--tint-dur) ease; }
 .music-card:hover { transform: translateY(-3px); box-shadow: var(--shadow), 0 10px 30px #1a3b6524; }

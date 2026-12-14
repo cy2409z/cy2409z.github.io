@@ -448,6 +448,7 @@ prefSwitches.forEach((button) => {
     savePreferences();
     applyPreferences();
     syncPreferencesUI();
+    if (key === 'profile' || key === 'enabled') syncProfileEffects();
   });
 });
 
@@ -482,6 +483,7 @@ settingsPanels.forEach((panel) => {
 motionMedia.addEventListener('change', () => {
   applyPreferences();
   syncPreferencesUI();
+  syncProfileEffects();
 });
 
 syncPreferencesUI();
@@ -587,6 +589,115 @@ function renderLinks(container, links) {
 }
 renderLinks(document.querySelector('#daily-links'), NAVIGATION.daily);
 renderLinks(document.querySelector('#tool-links'), NAVIGATION.tools);
+
+/* Profile card: a fixed one-line signature fades between short lines, and the
+   corner star occasionally lets a tiny shard drift off. Both are paint only;
+   the text is swapped in the DOM, so assistive tech reads the current line. */
+const PROFILE_SIGNATURES = [
+  '把喜欢的，留在这里。',
+  '慢慢来，比较快。',
+  '今天也有一点小光亮。',
+  '读一点，写一点，去看看世界。',
+  '留一点时间，给自己。',
+  '安静地，把日子过成喜欢的样子。'
+];
+const profileCard = document.querySelector('.profile-card');
+const profileSignature = document.querySelector('#profile-signature');
+const signatureText = profileSignature.querySelector('.signature-text');
+const signatureLive = profileSignature.querySelector('.visually-hidden');
+const profileStar = profileCard.querySelector('.profile-star');
+let signatureIndex = 0;
+let signatureTimer = 0;
+let signatureSwapping = false;
+let shardTimer = 0;
+
+function showSignature(index) {
+  signatureIndex = ((index % PROFILE_SIGNATURES.length) + PROFILE_SIGNATURES.length) % PROFILE_SIGNATURES.length;
+  signatureText.textContent = PROFILE_SIGNATURES[signatureIndex];
+  signatureText.setAttribute('aria-hidden', 'true');
+  signatureLive.textContent = PROFILE_SIGNATURES[signatureIndex];
+}
+
+function scheduleSignature() {
+  window.clearTimeout(signatureTimer);
+  if (!isMotionAllowed('profile')) return;
+  signatureTimer = window.setTimeout(rotateSignature, 7000);
+}
+
+function rotateSignature() {
+  if (!isMotionAllowed('profile') || signatureSwapping) return;
+  const next = signatureIndex + 1;
+  signatureSwapping = true;
+  signatureText.classList.remove('is-entering');
+  signatureText.classList.add('is-leaving');
+  signatureTimer = window.setTimeout(() => {
+    signatureSwapping = false;
+    showSignature(next);
+    signatureText.classList.remove('is-leaving');
+    if (!isMotionAllowed('profile')) return;
+    void signatureText.offsetWidth;
+    signatureText.classList.add('is-entering');
+    scheduleSignature();
+  }, 260);
+}
+signatureText.addEventListener('animationend', (event) => {
+  if (event.animationName === 'signature-in') signatureText.classList.remove('is-entering');
+});
+showSignature(0);
+scheduleSignature();
+
+function showShard() {
+  if (!isMotionAllowed('profile') || document.hidden) return;
+  const rect = profileCard.getBoundingClientRect();
+  const star = profileStar.getBoundingClientRect();
+  if (!rect.width || !star.width) return;
+  // Two or three dots leave the star; each is its own element and removes itself.
+  const count = 2 + Math.round(Math.random() * 2);
+  for (let i = 0; i < count; i += 1) {
+    const shard = document.createElement('span');
+    shard.className = 'profile-shard';
+    shard.setAttribute('aria-hidden', 'true');
+    // Upward-biased spread, so the star sheds a small sparkle rather than a burst.
+    const angle = (-Math.PI / 2) + (Math.random() - .5) * Math.PI * 1.5;
+    const distance = 14 + Math.random() * 26;
+    shard.style.setProperty('--shard-x', `${star.left - rect.left + star.width / 2 + (Math.random() - .5) * 6}px`);
+    shard.style.setProperty('--shard-y', `${star.top - rect.top + star.height / 2 + (Math.random() - .5) * 6}px`);
+    shard.style.setProperty('--shard-size', `${2 + Math.random() * 2}px`);
+    shard.style.setProperty('--shard-dx', `${Math.cos(angle) * distance}px`);
+    shard.style.setProperty('--shard-dy', `${Math.sin(angle) * distance}px`);
+    shard.style.setProperty('--shard-duration', `${700 + Math.random() * 500}ms`);
+    shard.addEventListener('animationend', () => shard.remove(), { once: true });
+    profileCard.append(shard);
+  }
+}
+
+function scheduleShard() {
+  window.clearTimeout(shardTimer);
+  if (!isMotionAllowed('profile') || document.hidden) return;
+  // 6-14 s between bursts; a hidden page waits and catches up when it returns.
+  shardTimer = window.setTimeout(() => {
+    showShard();
+    scheduleShard();
+  }, 6000 + Math.random() * 8000);
+}
+
+function syncProfileEffects() {
+  if (isMotionAllowed('profile')) {
+    scheduleSignature();
+    scheduleShard();
+  } else {
+    window.clearTimeout(signatureTimer);
+    window.clearTimeout(shardTimer);
+    signatureText.classList.remove('is-leaving', 'is-entering');
+    signatureSwapping = false;
+  }
+}
+scheduleShard();
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) window.clearTimeout(shardTimer);
+  else scheduleShard();
+});
 
 // Native dialog provides focus containment, Escape dismissal, and focus return.
 // No audio source is attached: cover, lyrics and controls are intentionally placeholders.
