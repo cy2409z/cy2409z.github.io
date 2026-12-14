@@ -142,18 +142,51 @@ const settingsButton = document.querySelector('#settings-button');
 const settingsMenu = document.querySelector('#settings-menu');
 const toast = document.querySelector('#toast');
 
-function updateClock() {
+const dateFormat = new Intl.DateTimeFormat('zh-CN', {
+  weekday: 'long', month: 'long', day: 'numeric'
+});
+const clockSlots = Array.from('--:--', character => {
+  const slot = document.createElement('span');
+  slot.className = character === ':' ? 'clock-colon' : 'clock-digit';
+  slot.setAttribute('aria-hidden', 'true');
+  const glyph = document.createElement('span');
+  glyph.textContent = character;
+  slot.append(glyph);
+  return slot;
+});
+clock.replaceChildren(...clockSlots);
+function finishRoll(event) {
+  if (event.animationName === 'digit-in') event.target.parentElement.classList.remove('rolling');
+}
+clock.addEventListener('animationend', finishRoll);
+clock.addEventListener('animationcancel', finishRoll);
+let clockTimer;
+let lastMinute;
+
+function updateClock(animate = false) {
+  clearTimeout(clockTimer);
+  clockSlots.forEach(slot => slot.classList.remove('rolling'));
+  if (document.hidden) return;
   const now = new Date();
+  const minute = Math.floor(now.getTime() / 60000);
+  const roll = animate && minute === lastMinute + 1 && isMotionAllowed('clock');
+  const pad = value => String(value).padStart(2, '0');
+  const time = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
   clock.dateTime = now.toISOString();
-  clock.textContent = new Intl.DateTimeFormat('zh-CN', {
-    hour: '2-digit', minute: '2-digit', hour12: false
-  }).format(now);
-  dateLine.textContent = new Intl.DateTimeFormat('zh-CN', {
-    weekday: 'long', month: 'long', day: 'numeric'
-  }).format(now);
+  clock.setAttribute('aria-label', `当前时间 ${time}`);
+  clockSlots.forEach((slot, index) => {
+    if (slot.textContent === time[index]) return;
+    slot.dataset.previous = slot.textContent;
+    slot.firstElementChild.textContent = time[index];
+    slot.classList.toggle('rolling', roll);
+  });
+  dateLine.textContent = dateFormat.format(now);
+  lastMinute = minute;
+  clockTimer = setTimeout(() => updateClock(true), 60000 - now.getTime() % 60000);
 }
 updateClock();
-window.setInterval(updateClock, 1000);
+document.addEventListener('visibilitychange', () => updateClock());
+window.addEventListener('pageshow', () => updateClock());
 
 function describeWeather(code) {
   if (code === 0) return ['☀', '晴'];

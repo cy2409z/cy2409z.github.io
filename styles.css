@@ -121,6 +121,26 @@ body[data-material="reference"] .section-rule { background: #47556940; box-shado
 .page-shell { width: min(1400px, calc(100% - 100px)); margin: 0 auto; display: grid; grid-template-columns: 175px minmax(0, 1fr); gap: 32px; align-items: start; padding: clamp(96px, 17vh, 190px) 0 60px; }
 .time-weather { padding-top: 4px; text-shadow: 0 2px 18px #122c5199, 0 1px 3px #122c5150; }
 .clock { display: block; font-variant-numeric: tabular-nums; font-size: clamp(3rem, 4vw, 4.3rem); font-weight: 550; line-height: 1; letter-spacing: -.065em; }
+/* Each numeral keeps a fixed advance. The previous value is paint only, so
+   copying the time or reading its accessible name always gives the new minute. */
+.clock-digit, .clock-colon { display: inline-block; height: 1em; vertical-align: top; text-align: center; }
+.clock-digit { position: relative; width: .94ch; }
+.clock-digit > span { display: inline-block; vertical-align: top; }
+.clock-colon { width: .3em; }
+html[data-fx-clock="on"]:not(.motion-off) .clock-colon { animation: colon-breathe 3.6s ease-in-out infinite; }
+html[data-fx-clock="on"]:not(.motion-off) .clock-digit.rolling { overflow: hidden; }
+html[data-fx-clock="on"]:not(.motion-off) .clock-digit.rolling > span {
+  animation: digit-in .3s cubic-bezier(.32,.72,0,1);
+}
+html[data-fx-clock="on"]:not(.motion-off) .clock-digit.rolling::before {
+  content: attr(data-previous);
+  position: absolute;
+  inset: 0;
+  animation: digit-out .3s cubic-bezier(.32,.72,0,1);
+}
+@keyframes digit-in { from { transform: translateY(100%); } }
+@keyframes digit-out { to { transform: translateY(-100%); } }
+@keyframes colon-breathe { 50% { opacity: calc(1 - .3 * var(--motion-scale)); } }
 .date-line { font-size: .82rem; margin-top: 15px; letter-spacing: .02em; }
 .weather-line { display: flex; align-items: baseline; gap: 7px; margin-top: 9px; font-size: .75rem; line-height: 1.7; color: #f1f7ff; }
 #weather-icon { flex: 0 0 auto; }
