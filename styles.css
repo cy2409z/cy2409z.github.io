@@ -503,6 +503,8 @@ html[data-fx-panel="off"] .settings-menu { transition: background-color var(--ti
 html[data-fx-material="off"] .option-check { transition: none; }
 
 .music-dialog { position: fixed; inset: 0; margin: auto; width: min(740px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto; border-radius: 27px; padding: 26px; }
+/* The card artwork is the shared-element source; preserve its layout, hide only paint. */
+.music-card.music-source-hidden .album-art { visibility: hidden; }
 .music-dialog::backdrop { background: #0b193b63; }
 body:has(.music-dialog[open]) { overflow: hidden; }
 .dialog-heading { align-items: center; margin-bottom: 24px; }
