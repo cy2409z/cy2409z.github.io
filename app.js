@@ -706,10 +706,10 @@ function setupReveal() {
         const element = entry.target;
         revealObserver.unobserve(element);
         element.classList.add('is-revealed');
-        element.addEventListener('transitionend', () => {
-          element.classList.remove('reveal-pending', 'is-revealed');
-        }, { once: true });
-        window.setTimeout(() => element.classList.remove('reveal-pending', 'is-revealed'), 1000);
+        // Wait for the slowest staggered tile (320ms + up to 315ms of delay)
+        // before releasing the classes, so the row stagger is never cut short
+        // and the finished transform cannot pin hover styles.
+        window.setTimeout(() => element.classList.remove('reveal-pending', 'is-revealed'), 800);
       });
     }, { rootMargin: '0px 0px -8% 0px', threshold: .08 });
     document.querySelectorAll('.nav-section, .page-footer').forEach(element => {
