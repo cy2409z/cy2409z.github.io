@@ -399,6 +399,9 @@ function syncPreferencesUI() {
   prefRanges.forEach((input) => {
     const value = getPreference(input.dataset.range);
     input.value = String(value);
+    // Use the native, step-aligned value, including ranges with a nonzero minimum.
+    const min = Number(input.min);
+    input.style.setProperty('--range-position', (input.valueAsNumber - min) / (Number(input.max) - min));
     const copy = RANGE_COPY[input.dataset.range];
     if (!copy) return;
     const label = copy.label(value);
