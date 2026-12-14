@@ -588,6 +588,7 @@ motionMedia.addEventListener('change', event => {
   syncProfileEffects();
   setupReveal();
   syncAmbience();
+  if (reducedMotion && musicAnimations.length) finishMusicTransition();
 });
 
 syncPreferencesUI();
@@ -857,118 +858,121 @@ function syncProfileEffects() {
 syncProfileEffects();
 document.addEventListener('visibilitychange', syncProfileEffects);
 
-// Native dialog provides focus containment, Escape dismissal, and focus return.
-// No audio source is attached: cover, lyrics and controls are intentionally placeholders.
-const musicDialog = document.querySelector('#music-dialog');
+// The two slots reserve space for one physical cover. The compact button stays
+// in the grid even while its glass and contents are replaced by the player.
+const musicWrap = document.querySelector('.music-wrap');
 const musicOpen = document.querySelector('#music-open');
 const musicClose = document.querySelector('#music-close');
-const musicCover = musicDialog.querySelector('.album-large');
-const musicContents = Array.from(musicDialog.querySelectorAll('.player-info > :not(.album-large), .lyrics-preview, .player-note'));
-let musicSourceRect = null;
+const musicPanel = document.querySelector('#music-panel');
+const musicContent = musicPanel.querySelector('.music-content');
+const compactSlot = musicOpen.querySelector('.album-slot');
+const playerSlot = musicPanel.querySelector('.album-large');
+const musicCover = compactSlot.querySelector('.album-art');
+let musicExpanded = false;
+let returnMusicFocus = false;
 let musicAnimations = [];
-let musicToken = 0;
 
-function clearMusicTransition() {
+function positionMusicPanel() {
+  musicPanel.style.setProperty('--music-space', `${musicWrap.parentElement.clientWidth}px`);
+  const anchor = musicWrap.getBoundingClientRect();
+  const lowestTop = window.innerHeight - 16 - musicPanel.getBoundingClientRect().height;
+  // Clamp once at opening. Document scrolling then carries both pieces together.
+  const top = Math.max(16, Math.min(anchor.top, lowestTop));
+  musicPanel.style.top = `${top - anchor.top}px`;
+}
+
+function finishMusicTransition() {
   musicAnimations.forEach(animation => animation.cancel());
   musicAnimations = [];
-  musicOpen.classList.remove('music-source-hidden');
+  musicPanel.classList.remove('is-moving');
+  if (!musicExpanded) {
+    compactSlot.append(musicCover);
+    musicPanel.hidden = true;
+    musicWrap.classList.remove('is-expanded');
+    if (returnMusicFocus && document.activeElement === document.body) musicOpen.focus({ preventScroll: true });
+  }
 }
 
-// Capture the painted state so a close that interrupts the opening run
-// continues from where the cover and dialog actually are, without a snap.
-function paintedState(element) {
-  const style = getComputedStyle(element);
-  return { opacity: style.opacity, transform: style.transform === 'none' ? 'none' : style.transform };
-}
-
-function coverGeometry(target) {
-  return {
-    dx: musicSourceRect.left - target.left,
-    dy: musicSourceRect.top - target.top,
-    sx: musicSourceRect.width / target.width,
-    sy: musicSourceRect.height / target.height
+function animateMusic(open) {
+  if (!isMotionAllowed('music')) return finishMusicTransition();
+  // An interrupted gesture retraces the current frames, including the clip and
+  // the cover. No second animation or obsolete completion timer can take over.
+  if (musicAnimations.length) {
+    musicAnimations.forEach(animation => animation.reverse());
+    return;
+  }
+  musicPanel.classList.add('is-moving');
+  const card = musicWrap.getBoundingClientRect();
+  const panel = musicPanel.getBoundingClientRect();
+  const from = compactSlot.getBoundingClientRect();
+  const to = playerSlot.getBoundingClientRect();
+  const dy = card.top - panel.top;
+  const inset = `${dy}px 0 ${panel.bottom - card.bottom}px ${panel.width - card.width}px`;
+  const coverStart = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`;
+  const play = (element, frames) => {
+    musicAnimations.push(element.animate(open ? frames : frames.reverse(), {
+      duration: open ? 500 : 560, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both'
+    }));
+  };
+  play(musicPanel, [
+    { clipPath: `inset(${inset} round 23px)` },
+    { clipPath: 'inset(0 0 0 0 round 27px)' }
+  ]);
+  play(musicCover, [
+    { transform: coverStart, borderRadius: '17px' },
+    { transform: 'none', borderRadius: '21px' }
+  ]);
+  play(musicOpen.querySelector('.music-copy'), [{ opacity: 1 }, { opacity: 0 }, { opacity: 0 }]);
+  play(musicOpen.querySelector('.expand-icon'), [
+    { opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateY(${-dy}px) rotate(75deg) scale(.55)` }
+  ]);
+  play(musicClose, [
+    { opacity: 0, transform: `translateY(${dy}px) rotate(-75deg) scale(.55)` }, { opacity: 1, transform: 'none' }
+  ]);
+  for (const element of musicPanel.querySelectorAll('.music-heading .eyebrow, .player-info > :not(.album-large), .lyrics-preview, .player-note')) {
+    play(element, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 0 }, { opacity: 1, transform: 'none' }]);
+  }
+  musicAnimations[0].onfinish = event => {
+    if (event.target === musicAnimations[0]) finishMusicTransition();
   };
 }
 
-function openMusicDialog() {
-  setMenuOpen(false);
-  musicSourceRect = musicOpen.querySelector('.album-art').getBoundingClientRect();
-  musicDialog.showModal();
-  if (!isMotionAllowed('music')) return;
-  const target = musicCover.getBoundingClientRect();
-  if (!musicSourceRect.width || !target.width) return;
-  musicOpen.classList.add('music-source-hidden');
-  const token = ++musicToken;
-  const { dx, dy, sx, sy } = coverGeometry(target);
-  musicAnimations = [
-    musicDialog.animate([
-      { opacity: 0, transform: 'translateY(12px) scale(.98)' },
-      { opacity: 1, transform: 'none' }
-    ], { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' }),
-    musicCover.animate([
-      { transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, borderRadius: '17px' },
-      { transformOrigin: '0 0', transform: 'none', borderRadius: '21px' }
-    ], { duration: 520, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' })
-  ];
-  musicContents.forEach((element, index) => {
-    musicAnimations.push(element.animate([
-      { opacity: 0, transform: 'translateY(10px)' },
-      { opacity: 1, transform: 'none' }
-    ], { duration: 320, delay: 120 + index * 45, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' }));
-  });
-  Promise.allSettled(musicAnimations.map(animation => animation.finished)).then(() => {
-    if (token === musicToken) clearMusicTransition();
-  });
-}
-
-function closeMusicDialog() {
-  if (!musicDialog.open) return;
-  if (!isMotionAllowed('music') || !musicSourceRect) {
-    musicDialog.close();
-    return;
+function setMusicExpanded(open, restoreFocus = true) {
+  if (open === musicExpanded) return;
+  musicExpanded = open;
+  returnMusicFocus = !open && restoreFocus;
+  musicOpen.setAttribute('aria-expanded', String(open));
+  musicOpen.inert = open;
+  if (!open && musicPanel.contains(document.activeElement)) document.activeElement.blur();
+  musicPanel.inert = !open;
+  if (open) {
+    setMenuOpen(false);
+    if (musicPanel.hidden) {
+      musicWrap.classList.add('is-expanded');
+      playerSlot.append(musicCover);
+      musicPanel.hidden = false;
+      musicContent.scrollTop = 0;
+      positionMusicPanel();
+    }
+    musicClose.focus({ preventScroll: true });
   }
-  const dialogFrom = paintedState(musicDialog);
-  const coverFrom = paintedState(musicCover);
-  const contentsFrom = musicContents.map(element => ({ element, ...paintedState(element) }));
-  clearMusicTransition();
-  const token = ++musicToken;
-  const target = musicCover.getBoundingClientRect();
-  const { dx, dy, sx, sy } = coverGeometry(target);
-  const duration = 400;
-  musicAnimations = [
-    musicDialog.animate([
-      dialogFrom,
-      { opacity: 0, transform: 'translateY(10px) scale(.98)' }
-    ], { duration, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' }),
-    musicCover.animate([
-      { transformOrigin: '0 0', transform: coverFrom.transform, borderRadius: '21px' },
-      { transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, borderRadius: '17px' }
-    ], { duration, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' }),
-    ...contentsFrom.map(({ element, opacity, transform }) => element.animate([
-      { opacity, transform }, { opacity: 0, transform: 'translateY(8px)' }
-    ], { duration: 250, easing: 'ease-in', fill: 'both' }))
-  ];
-  musicAnimations[0].finished.catch(() => {}).then(() => {
-    if (token !== musicToken) return;
-    if (musicDialog.open) musicDialog.close();
-    clearMusicTransition();
-  });
+  animateMusic(open);
 }
 
-musicOpen.addEventListener('click', openMusicDialog);
-musicClose.addEventListener('click', closeMusicDialog);
-musicDialog.addEventListener('cancel', event => {
-  if (!isMotionAllowed('music')) return;
-  event.preventDefault();
-  closeMusicDialog();
+musicOpen.addEventListener('click', () => setMusicExpanded(true));
+musicClose.addEventListener('click', () => setMusicExpanded(false));
+document.addEventListener('click', event => {
+  if (musicExpanded && !musicWrap.contains(event.target)) {
+    setMusicExpanded(false, document.activeElement === document.body || musicPanel.contains(document.activeElement));
+  }
 });
-musicDialog.addEventListener('click', event => {
-  const box = musicDialog.getBoundingClientRect();
-  if (event.target === musicDialog && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)) closeMusicDialog();
+document.addEventListener('keydown', event => {
+  if (musicExpanded && event.key === 'Escape') setMusicExpanded(false);
 });
-musicDialog.addEventListener('close', () => {
-  clearMusicTransition();
-  musicOpen.focus();
+window.addEventListener('resize', () => {
+  if (musicPanel.hidden) return;
+  finishMusicTransition();
+  if (musicExpanded) positionMusicPanel();
 });
 
 settingsMenu.addEventListener('keydown', (event) => {

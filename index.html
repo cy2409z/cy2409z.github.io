@@ -86,7 +86,7 @@
             <div class="pref-row"><div class="pref-copy"><span id="fx-search">搜索框</span><small id="fx-search-hint">输入时搜索框提亮，提交时箭头右滑</small></div><button class="switch" type="button" role="switch" aria-checked="true" data-pref="motion.search" aria-labelledby="fx-search" aria-describedby="fx-search-hint"><span class="switch-track" aria-hidden="true"></span></button></div>
             <div class="pref-row"><div class="pref-copy"><span id="fx-clock">时间数字</span><small id="fx-clock-hint">分钟变化时数字滚动，冒号缓慢明暗交替</small></div><button class="switch" type="button" role="switch" aria-checked="true" data-pref="motion.clock" aria-labelledby="fx-clock" aria-describedby="fx-clock-hint"><span class="switch-track" aria-hidden="true"></span></button></div>
             <div class="pref-row"><div class="pref-copy"><span id="fx-profile">个人卡片</span><small id="fx-profile-hint">头像放大倾斜，星光闪烁，签名轮换</small></div><button class="switch" type="button" role="switch" aria-checked="true" data-pref="motion.profile" aria-labelledby="fx-profile" aria-describedby="fx-profile-hint"><span class="switch-track" aria-hidden="true"></span></button></div>
-            <div class="pref-row"><div class="pref-copy"><span id="fx-music">音乐窗口</span><small id="fx-music-hint">音乐卡片展开为播放器，封面飞入</small></div><button class="switch" type="button" role="switch" aria-checked="true" data-pref="motion.music" aria-labelledby="fx-music" aria-describedby="fx-music-hint"><span class="switch-track" aria-hidden="true"></span></button></div>
+            <div class="pref-row"><div class="pref-copy"><span id="fx-music">音乐卡片</span><small id="fx-music-hint">卡片展开与收起，唱片随之缩放</small></div><button class="switch" type="button" role="switch" aria-checked="true" data-pref="motion.music" aria-labelledby="fx-music" aria-describedby="fx-music-hint"><span class="switch-track" aria-hidden="true"></span></button></div>
             <div class="pref-row"><div class="pref-copy"><span id="fx-panel">设置面板</span><small id="fx-panel-hint">从齿轮展开，切换标签时滑动</small></div><button class="switch" type="button" role="switch" aria-checked="true" data-pref="motion.panel" aria-labelledby="fx-panel" aria-describedby="fx-panel-hint"><span class="switch-track" aria-hidden="true"></span></button></div>
             <div class="pref-row"><div class="pref-copy"><span id="fx-material">材质切换</span><small id="fx-material-hint">切换玻璃时颜色和边框渐变</small></div><button class="switch" type="button" role="switch" aria-checked="true" data-pref="motion.material" aria-labelledby="fx-material" aria-describedby="fx-material-hint"><span class="switch-track" aria-hidden="true"></span></button></div>
             <div class="pref-row touch-only"><div class="pref-copy"><span id="fx-reveal">滚动渐显</span><small id="fx-reveal-hint">手机上首度滚入屏幕时淡入</small></div><button class="switch" type="button" role="switch" aria-checked="true" data-pref="motion.reveal" aria-labelledby="fx-reveal" aria-describedby="fx-reveal-hint"><span class="switch-track" aria-hidden="true"></span></button></div>
@@ -144,11 +144,26 @@
           <div class="profile-copy"><span class="eyebrow">MY LITTLE CORNER</span><h1 id="profile-name">晨阳</h1><p class="profile-handle">cy2409</p><p class="profile-signature" id="profile-signature"><span class="signature-text" aria-hidden="true"></span><span class="visually-hidden" aria-live="polite"></span></p></div>
           <span class="profile-star" aria-hidden="true">✧</span>
         </section>
-        <button class="music-card material" id="music-open" type="button" aria-haspopup="dialog" aria-controls="music-dialog" aria-label="展开音乐窗口，当前未接入音乐">
-          <span class="album-art" aria-hidden="true"><span class="record"><span></span></span></span>
-          <span class="music-copy"><span class="eyebrow">MUSIC CORNER</span><span class="music-title">留一点时间，给音乐</span><span class="secondary">还没有添加音乐</span><span class="music-status"><span class="status-dot"></span>等待你的下一首</span></span>
-          <svg class="line-icon expand-icon" aria-hidden="true"><use href="#i-expand"/></svg>
-        </button>
+        <div class="music-wrap">
+          <button class="music-card material" id="music-open" type="button" aria-expanded="false" aria-controls="music-panel" aria-label="展开音乐卡片，当前未接入音乐">
+            <span class="album-slot" aria-hidden="true"><span class="album-art"><span class="record"><span></span></span></span></span>
+            <span class="music-copy"><span class="eyebrow">MUSIC CORNER</span><span class="music-title">留一点时间，给音乐</span><span class="secondary">还没有添加音乐</span><span class="music-status"><span class="status-dot"></span>等待你的下一首</span></span>
+            <svg class="line-icon expand-icon" aria-hidden="true"><use href="#i-expand"/></svg>
+          </button>
+          <section class="music-panel material" id="music-panel" aria-labelledby="music-panel-title" aria-describedby="music-panel-note" hidden inert>
+            <div class="music-heading">
+              <span class="eyebrow">MUSIC CORNER</span>
+              <button class="menu-close icon-button" id="music-close" type="button" aria-label="收起音乐卡片"><svg class="line-icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+            </div>
+            <div class="music-content">
+              <div class="player-preview">
+                <div class="player-info"><div class="album-large" aria-hidden="true"></div><h2 id="music-panel-title">下一首，等你来选</h2><p class="secondary">歌曲名称 / 歌手 / 专辑</p><div class="progress-preview"><span>--:--</span><div class="progress-track" aria-hidden="true"></div><span>--:--</span></div><div class="player-controls" aria-label="播放器占位控件"><button type="button" disabled aria-label="上一首（未接入）">Ⅰ◀</button><button class="play-button" type="button" disabled aria-label="播放（未接入）"><svg class="line-icon" aria-hidden="true"><use href="#i-play"/></svg></button><button type="button" disabled aria-label="下一首（未接入）">▶Ⅰ</button></div></div>
+                <section class="lyrics-preview" aria-label="歌词占位"><span class="eyebrow">LYRICS</span><div class="lyrics-empty"><svg class="line-icon" aria-hidden="true"><use href="#i-music"/></svg><p>歌词将在这里，<br>陪音乐慢慢展开。</p><span class="secondary">等待接入音源与歌词</span></div></section>
+              </div>
+              <p class="player-note" id="music-panel-note">音乐面板初设计 · 封面、进度与歌词均为占位，尚未接入播放服务。</p>
+            </div>
+          </section>
+        </div>
       </div>
 
       <section class="nav-section" aria-labelledby="daily-title"><div class="section-heading"><h2 id="daily-title">常用网站</h2><span class="section-rule" aria-hidden="true"></span><span class="section-index" aria-hidden="true">01 / DAILY</span></div><nav class="quick-links" id="daily-links" aria-label="常用网站"></nav></section>
@@ -158,14 +173,6 @@
     </main>
   </div>
 
-  <dialog class="music-dialog material" id="music-dialog" aria-labelledby="music-dialog-title" aria-describedby="music-dialog-note">
-    <div class="dialog-heading"><span class="eyebrow">MUSIC CORNER</span><button class="menu-close icon-button" id="music-close" type="button" aria-label="关闭音乐窗口" autofocus><svg class="line-icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
-    <div class="player-preview">
-      <div class="player-info"><div class="album-art album-large" aria-label="专辑封面占位"><span class="record"><span></span></span></div><h2 id="music-dialog-title">下一首，等你来选</h2><p class="secondary">歌曲名称 / 歌手 / 专辑</p><div class="progress-preview"><span>--:--</span><div class="progress-track" aria-hidden="true"></div><span>--:--</span></div><div class="player-controls" aria-label="播放器占位控件"><button type="button" disabled aria-label="上一首（未接入）">Ⅰ◀</button><button class="play-button" type="button" disabled aria-label="播放（未接入）"><svg class="line-icon" aria-hidden="true"><use href="#i-play"/></svg></button><button type="button" disabled aria-label="下一首（未接入）">▶Ⅰ</button></div></div>
-      <section class="lyrics-preview" aria-label="歌词占位"><span class="eyebrow">LYRICS</span><div class="lyrics-empty"><svg class="line-icon" aria-hidden="true"><use href="#i-music"/></svg><p>歌词将在这里，<br>陪音乐慢慢展开。</p><span class="secondary">等待接入音源与歌词</span></div></section>
-    </div>
-    <p class="player-note" id="music-dialog-note">音乐窗口初设计 · 封面、进度与歌词均为占位，尚未接入播放服务。</p>
-  </dialog>
   <p class="toast material" id="toast" role="status" aria-live="polite"></p>
 </body>
 </html>
