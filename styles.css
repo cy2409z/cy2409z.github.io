@@ -269,12 +269,13 @@ html[data-fx-profile="on"]:not(.motion-off) .signature-text.is-entering {
   100% { opacity: 0; transform: translate(calc(-50% + var(--shard-dx)), calc(-50% + var(--shard-dy))) scale(.2); }
 }
 .profile-card .profile-star { position: absolute; right: 24px; top: 21px; color: var(--accent); font-size: 1.7rem; }
-.music-wrap { position: relative; display: grid; min-width: 0; }
+.music-wrap { --compact-disc: 78px; position: relative; display: grid; min-width: 0; }
 .music-card { display: flex; align-items: center; gap: 23px; text-align: left; width: 100%; transition: transform .2s, box-shadow var(--tint-dur), background-color var(--tint-dur) ease, border-color var(--tint-dur) ease, color var(--tint-dur) ease; }
 .music-wrap:not(.is-expanded) .music-card:hover { transform: translateY(-3px); box-shadow: var(--shadow), 0 10px 30px #1a3b6524; }
 .album-slot { flex-shrink: 0; width: 96px; height: 108px; }
-.album-art { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border: 1px solid #ffffff55; border-radius: 17px; background: linear-gradient(145deg, #92b8dc, #6282b4 58%, #b3a4c7); box-shadow: 0 6px 18px #29477124; }
-.record { display: grid; place-items: center; width: 78px; height: 78px; border-radius: 50%; border: 1px solid #ffffff28; background: repeating-radial-gradient(circle, transparent 0 3px, #ffffff0e 4px 5px), #213149; box-shadow: 0 4px 12px #18314d44; }
+.album-art { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
+.album-sleeve { position: absolute; inset: 0; border: 1px solid #ffffff55; border-radius: 17px; background: linear-gradient(145deg, #92b8dc, #6282b4 58%, #b3a4c7); box-shadow: 0 6px 18px #29477124; }
+.record { position: relative; display: grid; place-items: center; width: var(--compact-disc); height: var(--compact-disc); border-radius: 50%; border: 1px solid #ffffff28; background: repeating-radial-gradient(circle, transparent 0 3px, #ffffff0e 4px 5px), #213149; box-shadow: 0 4px 12px #18314d44; }
 .record > span { width: 25px; height: 25px; border: 9px solid #c3d5ed; background: #30486a; border-radius: 50%; }
 .music-copy { display: flex; flex-direction: column; min-width: 0; gap: 10px; }
 .music-title { font-weight: 650; font-size: 1rem; line-height: 1.5; }
@@ -539,12 +540,12 @@ html[data-fx-material="off"] .option-check { transition: none; }
 .music-heading { flex: none; align-items: center; height: 28px; margin-bottom: 24px; }
 .music-heading .menu-close { position: absolute; right: -20px; top: -20px; width: 42px; height: 42px; background: none; }
 .music-heading .menu-close:hover { background: var(--soft-fill); }
-.music-content { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--soft-edge) transparent; }
+.music-content { overflow: auto; overflow-anchor: none; scrollbar-width: thin; scrollbar-color: var(--soft-edge) transparent; }
 .music-panel.is-moving .music-content { overflow: visible; min-height: 0; }
 .player-preview { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
 .player-info { text-align: center; min-width: 0; }
 .album-large { width: 164px; height: 164px; margin: 0 auto 22px; }
-.album-large .album-art { border-radius: 21px; transform-origin: 0 0; }
+.album-large .album-sleeve { border-radius: 21px; }
 .album-large .record { width: 126px; height: 126px; }
 .album-large .record > span { width: 39px; height: 39px; border-width: 14px; }
 .player-info h2 { margin: 0 0 10px; font-size: 1.05rem; }
@@ -569,7 +570,7 @@ html[data-fx-material="off"] .option-check { transition: none; }
   body[data-material="control"] .material { background: #30343ef5; }
 }
 @media (min-width: 1700px) { .page-shell { width: 1430px; grid-template-columns: 180px minmax(0, 1fr); gap: 40px; } .feature-grid { margin-top: 28px; } .profile-card, .music-card { min-height: 200px; } .nav-section { margin-top: 35px; } }
-@media (max-width: 1200px) { .page-shell { width: calc(100% - 70px); grid-template-columns: 145px minmax(0, 1fr); gap: 25px; } .clock { font-size: 3.2rem; } .profile-card, .music-card { padding: 24px; gap: 16px; min-height: 172px; } .avatar { width: 76px; height: 76px; border-radius: 20px; } .album-slot { width: 72px; height: 86px; } .record { width: 62px; height: 62px; } .music-title { font-size: .88rem; } .eyebrow { font-size: .52rem; } .profile-copy h1 { font-size: 1.6rem; } .album-large { width: 164px; height: 164px; } .quick-links { gap: 11px; } .site-tile { gap: 7px; border-radius: 16px; } .site-label { font-size: .65rem; } }
+@media (max-width: 1200px) { .page-shell { width: calc(100% - 70px); grid-template-columns: 145px minmax(0, 1fr); gap: 25px; } .clock { font-size: 3.2rem; } .profile-card, .music-card { padding: 24px; gap: 16px; min-height: 172px; } .avatar { width: 76px; height: 76px; border-radius: 20px; } .album-slot { width: 72px; height: 86px; } .music-wrap { --compact-disc: 62px; } .music-title { font-size: .88rem; } .eyebrow { font-size: .52rem; } .profile-copy h1 { font-size: 1.6rem; } .album-large { width: 164px; height: 164px; } .quick-links { gap: 11px; } .site-tile { gap: 7px; border-radius: 16px; } .site-label { font-size: .65rem; } }
 @media (max-width: 1000px) { .page-shell { width: min(800px, calc(100% - 56px)); display: block; padding-top: 55px; } .time-weather { margin-bottom: 28px; } .clock { font-size: 3.5rem; } .date-line { margin-top: 10px; } .feature-grid { gap: 18px; } .site-icon { width: 35px; height: 35px; } .settings-wrap { top: 25px; right: 28px; } }
 @media (max-width: 700px) { .page-shell { width: calc(100% - 36px); padding-top: 34px; padding-bottom: 30px; } .time-weather { margin-bottom: 24px; } .clock { font-size: 3.3rem; } .feature-grid { grid-template-columns: 1fr; gap: 16px; margin-top: 18px; } .profile-card, .music-card { min-height: 151px; padding: 25px; gap: 24px; } .avatar { width: 82px; height: 82px; border-radius: 22px; } .profile-copy h1 { font-size: 1.8rem; } .eyebrow { font-size: .58rem; } .album-slot { width: 82px; height: 90px; } .music-title { font-size: 1rem; } .quick-links { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } .site-label { font-size: .72rem; } .site-icon { width: 36px; height: 36px; } .nav-section { margin-top: 26px; } .section-heading { gap: 13px; } .section-heading h2 { font-size: .94rem; } .section-index { font-size: .5rem; } .settings-wrap { top: 21px; right: 18px; } .search-bar { height: 59px; padding-left: 17px; border-radius: 17px; } .search-hint { display: none; } .search-submit { width: 40px; height: 40px; border-radius: 12px; } .page-footer { flex-wrap: wrap; margin-top: 27px; font-size: .58rem; } .player-preview { grid-template-columns: 1fr; gap: 25px; } .music-panel { padding: 22px; } .music-heading .menu-close { right: -16px; top: -16px; } .lyrics-preview { border-left: 0; border-top: 1px solid var(--soft-edge); padding: 20px 0 0; } .lyrics-empty { padding-top: 15px; } .lyrics-empty p { margin: 10px 0; } }
 @media (max-width: 359px) { .page-shell { width: calc(100% - 28px); } .quick-links { gap: 8px; } .site-tile { border-radius: 13px; gap: 6px; } .site-icon { width: 30px; height: 30px; border-radius: 10px; } .site-label { font-size: .63rem; } .profile-card, .music-card { gap: 16px; padding: 22px; } }

@@ -868,6 +868,7 @@ const musicContent = musicPanel.querySelector('.music-content');
 const compactSlot = musicOpen.querySelector('.album-slot');
 const playerSlot = musicPanel.querySelector('.album-large');
 const musicCover = compactSlot.querySelector('.album-art');
+const musicDisc = musicCover.querySelector('.record');
 let musicExpanded = false;
 let returnMusicFocus = false;
 let musicAnimations = [];
@@ -908,18 +909,24 @@ function animateMusic(open) {
   const to = playerSlot.getBoundingClientRect();
   const dy = card.top - panel.top;
   const inset = `${dy}px 0 ${panel.bottom - card.bottom}px ${panel.width - card.width}px`;
-  const coverStart = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`;
+  // Both layers follow the same centre. Only the sleeve changes aspect ratio.
+  const dx = from.left - to.left + (from.width - to.width) / 2;
+  const coverDy = from.top - to.top + (from.height - to.height) / 2;
+  const discSize = parseFloat(getComputedStyle(musicWrap).getPropertyValue('--compact-disc'));
+  const discScale = discSize / musicDisc.offsetWidth;
   const play = (element, frames) => {
     musicAnimations.push(element.animate(open ? frames : frames.reverse(), {
-      duration: open ? 500 : 560, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both'
+      duration: open ? 500 : 460, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both'
     }));
   };
   play(musicPanel, [
     { clipPath: `inset(${inset} round 23px)` },
     { clipPath: 'inset(0 0 0 0 round 27px)' }
   ]);
-  play(musicCover, [
-    { transform: coverStart, borderRadius: '17px' },
+  play(musicCover, [{ transform: `translate(${dx}px, ${coverDy}px)` }, { transform: 'none' }]);
+  play(musicDisc, [{ transform: `scale(${discScale})` }, { transform: 'none' }]);
+  play(musicCover.querySelector('.album-sleeve'), [
+    { transform: `scale(${from.width / to.width}, ${from.height / to.height})`, borderRadius: '17px' },
     { transform: 'none', borderRadius: '21px' }
   ]);
   play(musicOpen.querySelector('.music-copy'), [{ opacity: 1 }, { opacity: 0 }, { opacity: 0 }]);
